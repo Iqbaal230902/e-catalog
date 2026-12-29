@@ -1,12 +1,233 @@
-import 'package:material_ui/material_ui.dart';
+import '../../../shared/ui.dart';
+import '../../auth/data/session.dart';
+import '../data/home_provider.dart';
 
-import '../../../core/strings.dart';
-
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final home = ref.watch(homeProvider);
+    final isOwner = ref.watch(isOwnerProvider);
+    return AppPage(
+      title: ref.watch(warungNameProvider),
+      children: [
+        Muted(formatLongDate(DateTime.now())),
+        const SizedBox(height: AppSpace.sm),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: StatusLabel(
+            icon: Icons.science_outlined,
+            text: S.sampleData,
+            tone: Tone.warning,
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        _SalesCard(home: home, isOwner: isOwner),
+        if (home.pending > 0) ...[
+          const SizedBox(height: AppSpace.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ActionChip(
+              avatar: const Icon(Icons.schedule),
+              label: Text(S.pendingRecords(home.pending)),
+              onPressed: () => context.push(Routes.outbox),
+            ),
+          ),
+        ],
+        const SectionTitle(S.needsAttention),
+        AppCard.rows(
+          rows: [
+            if (home.expired > 0)
+              _AttentionRow(
+                icon: Icons.close,
+                tone: Tone.danger,
+                text: S.expiredCount(home.expired),
+                route: Routes.expiring,
+              ),
+            if (home.expiring > 0)
+              _AttentionRow(
+                icon: Icons.schedule,
+                tone: Tone.warning,
+                text: S.expiringCount(home.expiring),
+                route: Routes.expiring,
+              ),
+            if (home.outOrLow > 0)
+              _AttentionRow(
+                icon: Icons.arrow_downward,
+                tone: Tone.warning,
+                text: S.outOrLowCount(home.outOrLow),
+                route: Routes.restock,
+              ),
+            if (isOwner)
+              _AttentionRow(
+                icon: Icons.menu_book_outlined,
+                tone: Tone.good,
+                text: S.debtsTitle,
+                money: home.debtTotal,
+                detail: S.customerCount(home.debtors),
+                route: Routes.debts,
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.lg),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isOwner) ...[
+                const Expanded(
+                  child: _Shortcut(
+                    icon: Icons.sell_outlined,
+                    label: S.pricesTitle,
+                    route: Routes.prices,
+                  ),
+                ),
+                const SizedBox(width: AppSpace.md),
+              ],
+              const Expanded(
+                child: _Shortcut(
+                  icon: Icons.checklist,
+                  label: S.restockTitle,
+                  route: Routes.restock,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SalesCard extends StatelessWidget {
+  const _SalesCard({required this.home, required this.isOwner});
+
+  final HomeSummary home;
+  final bool isOwner;
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(appBar: AppBar(title: const Text(S.navHome)));
+    final profit = home.grossProfit;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isOwner ? S.salesToday : S.mySalesToday,
+                  style: context.text.titleMedium,
+                ),
+              ),
+              const MoneyEye(),
+            ],
+          ),
+          PrivateMoney(home.sales, style: context.text.displaySmall),
+          const SizedBox(height: AppSpace.xs),
+          _MoneyLine(S.salesVsYesterday(home.salesCount), home.yesterday),
+          if (home.newDebt > 0) ...[
+            _MoneyLine(S.cashIn, home.cashIn),
+            _MoneyLine(S.newDebt, home.newDebt),
+          ],
+          if (profit != null) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
+              child: Divider(),
+            ),
+            _MoneyLine(S.grossProfit, profit, isStrong: true),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MoneyLine extends StatelessWidget {
+  const _MoneyLine(this.label, this.value, {this.isStrong = false});
+
+  final String label;
+  final int value;
+  final bool isStrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = isStrong
+        ? context.text.titleMedium
+        : context.text.bodySmall?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          );
+    return Wrap(
+      spacing: AppSpace.xs,
+      children: [
+        Text(label, style: style),
+        PrivateMoney(value, style: style),
+      ],
+    );
+  }
+}
+
+class _AttentionRow extends StatelessWidget {
+  const _AttentionRow({
+    required this.icon,
+    required this.tone,
+    required this.text,
+    required this.route,
+    this.money,
+    this.detail,
+  });
+
+  final IconData icon;
+  final Tone tone;
+  final String text;
+  final String route;
+  final int? money;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      minTileHeight: AppSize.primaryButton,
+      leading: Icon(icon, color: tone.foreground(context)),
+      title: Wrap(
+        spacing: AppSpace.sm,
+        children: [
+          Text(text),
+          if (money != null)
+            PrivateMoney(money!, style: context.text.titleMedium),
+        ],
+      ),
+      subtitle: detail == null ? null : Muted(detail!),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.push(route),
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.icon,
+    required this.label,
+    required this.route,
+  });
+
+  final IconData icon;
+  final String label;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: () => context.push(route),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: context.colors.primary),
+          const SizedBox(height: AppSpace.sm),
+          Text(label, style: context.text.titleMedium),
+        ],
+      ),
+    );
   }
 }

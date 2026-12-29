@@ -1,13 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/data/session.dart';
+import '../../features/auth/presentation/change_pin_screen.dart';
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/debts/presentation/customer_screen.dart';
 import '../../features/debts/presentation/debts_screen.dart';
+import '../../features/debts/presentation/pay_debt_screen.dart';
+import '../../features/expiring/presentation/expiring_screen.dart';
 import '../../features/history/presentation/history_screen.dart';
+import '../../features/history/presentation/record_detail_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
+import '../../features/opname/presentation/opname_screen.dart';
+import '../../features/outbox/presentation/outbox_screen.dart';
+import '../../features/prices/presentation/prices_screen.dart';
+import '../../features/products/presentation/product_detail_screen.dart';
+import '../../features/products/presentation/product_form_screen.dart';
 import '../../features/products/presentation/products_screen.dart';
+import '../../features/products/presentation/scan_screen.dart';
 import '../../features/purchase/presentation/purchase_screen.dart';
+import '../../features/reports/presentation/reports_screen.dart';
+import '../../features/restock/presentation/restock_screen.dart';
 import '../../features/sell/presentation/sell_screen.dart';
+import '../../features/settings/presentation/categories_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/settings/presentation/suppliers_screen.dart';
+import '../../features/staff/presentation/staff_screen.dart';
 import '../../features/waste/presentation/waste_screen.dart';
 import 'app_shell.dart';
 import 'routes.dart';
@@ -16,6 +37,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     // Sementara langsung ke Beranda. Pengalihan ke /welcome ditambahkan bersama F01.
     initialLocation: Routes.home,
+    redirect: (context, state) =>
+        Routes.isOwnerOnly(state.uri.path) && !ref.read(isOwnerProvider)
+        ? Routes.home
+        : null,
     routes: [
       // Urutan cabang harus sama dengan AppShell.
       StatefulShellRoute.indexedStack(
@@ -56,6 +81,34 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: Routes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(
+        path: Routes.login,
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: Routes.register,
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: Routes.changePin,
+        builder: (context, state) => const ChangePinScreen(),
+      ),
+      GoRoute(
+        path: Routes.newProduct,
+        builder: (context, state) => const ProductFormScreen(),
+      ),
+      GoRoute(
+        path: Routes.scan,
+        builder: (context, state) => const ScanScreen(),
+      ),
+      GoRoute(
+        path: Routes.prices,
+        builder: (context, state) => const PricesScreen(),
+      ),
+      GoRoute(
         path: Routes.sell,
         builder: (context, state) => const SellScreen(),
       ),
@@ -64,12 +117,74 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PurchaseScreen(),
       ),
       GoRoute(
-        path: Routes.waste,
-        builder: (context, state) => const WasteScreen(),
-      ),
-      GoRoute(
         path: Routes.debts,
         builder: (context, state) => const DebtsScreen(),
+      ),
+      GoRoute(
+        path: Routes.restock,
+        builder: (context, state) => const RestockScreen(),
+      ),
+      GoRoute(
+        path: Routes.expiring,
+        builder: (context, state) => const ExpiringScreen(),
+      ),
+      GoRoute(
+        path: Routes.opname,
+        builder: (context, state) => const OpnameScreen(),
+      ),
+      GoRoute(
+        path: Routes.reports,
+        builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: Routes.outbox,
+        builder: (context, state) => const OutboxScreen(),
+      ),
+      GoRoute(
+        path: Routes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: Routes.staff,
+        builder: (context, state) => const StaffScreen(),
+      ),
+      GoRoute(
+        path: Routes.categories,
+        builder: (context, state) => const CategoriesScreen(),
+      ),
+      GoRoute(
+        path: Routes.suppliers,
+        builder: (context, state) => const SuppliersScreen(),
+      ),
+      GoRoute(
+        path: Routes.waste,
+        builder: (context, state) =>
+            WasteScreen(productId: state.uri.queryParameters['product']),
+      ),
+      GoRoute(
+        path: Routes.product(':id'),
+        builder: (context, state) =>
+            ProductDetailScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.editProduct(':id'),
+        builder: (context, state) =>
+            ProductFormScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.record(':id'),
+        builder: (context, state) =>
+            RecordDetailScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.customer(':id'),
+        builder: (context, state) =>
+            CustomerScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: Routes.payDebt(':id'),
+        builder: (context, state) =>
+            PayDebtScreen(id: state.pathParameters['id']!),
       ),
     ],
   );

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stokwarung/app.dart';
+import 'package:stokwarung/core/dummy/dummy_data.dart';
 import 'package:stokwarung/core/strings.dart';
 
 void main() {
@@ -37,19 +38,27 @@ void main() {
 
   testWidgets('empat tab membuka layarnya', (tester) async {
     await pumpApp(tester);
-    expect(title(S.navHome), findsOneWidget);
+    expect(title(dummyWarungName), findsOneWidget);
 
-    for (final tab in [S.navProducts, S.navHistory, S.navMore, S.navHome]) {
+    for (final (tab, heading) in [
+      (S.navProducts, S.navProducts),
+      (S.navHistory, S.navHistory),
+      (S.navMore, S.navMore),
+      (S.navHome, dummyWarungName),
+    ]) {
       await tester.tap(nav(tab));
       await tester.pumpAndSettle();
-      expect(title(tab), findsOneWidget);
+      expect(title(heading), findsOneWidget);
     }
   });
 
   testWidgets('judul layar memakai font aplikasi', (tester) async {
     await pumpApp(tester);
     final text = tester.widget<RichText>(
-      find.descendant(of: title(S.navHome), matching: find.byType(RichText)),
+      find.descendant(
+        of: title(dummyWarungName),
+        matching: find.byType(RichText),
+      ),
     );
     expect(text.text.style?.fontFamily, 'PlusJakartaSans');
   });

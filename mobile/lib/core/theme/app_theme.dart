@@ -77,6 +77,42 @@ ThemeData buildAppTheme() {
         shape: buttonShape,
       ),
     ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: AppColors.surface,
+      hintStyle: _textTheme.bodyLarge?.copyWith(
+        color: AppColors.textMuted,
+        fontFamily: _fontFamily,
+      ),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
+      enabledBorder: _inputBorder(AppColors.outline, 1),
+      focusedBorder: _inputBorder(AppColors.primary, 2),
+      errorBorder: _inputBorder(AppColors.danger, 1),
+      focusedErrorBorder: _inputBorder(AppColors.danger, 2),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface,
+      selectedColor: AppColors.primaryContainer,
+      side: const BorderSide(color: AppColors.outline),
+      shape: const StadiumBorder(),
+      showCheckmark: false,
+      labelStyle: _textTheme.bodySmall?.copyWith(
+        color: AppColors.text,
+        fontFamily: _fontFamily,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      contentTextStyle: _textTheme.bodyMedium?.copyWith(
+        color: AppColors.onPrimary,
+        fontFamily: _fontFamily,
+      ),
+      actionTextColor: AppColors.primaryContainer,
+      shape: buttonShape,
+    ),
     bottomSheetTheme: const BottomSheetThemeData(
       elevation: 0,
       showDragHandle: true,
@@ -105,6 +141,12 @@ ThemeData buildAppTheme() {
     ),
   );
 }
+
+OutlineInputBorder _inputBorder(Color color, double width) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
 Color _navColor(Set<WidgetState> states) =>
     states.contains(WidgetState.selected)

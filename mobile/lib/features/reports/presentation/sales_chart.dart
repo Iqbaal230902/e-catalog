@@ -1,0 +1,89 @@
+import 'package:fl_chart/fl_chart.dart';
+
+import '../../../shared/ui.dart';
+
+/// Grafik batang omzet per hari. Ketuk batang untuk melihat angkanya.
+class SalesChart extends StatelessWidget {
+  const SalesChart({required this.days, super.key});
+
+  final List<({DateTime date, int sales})> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.text.bodySmall?.copyWith(
+      color: context.colors.onSurfaceVariant,
+    );
+    return Semantics(
+      label: [
+        for (final day in days)
+          '${formatLongDate(day.date)}: ${formatRupiah(day.sales)}',
+      ].join('. '),
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 200,
+          // fl_chart masih memakai flutter/material versi lama (lihat CLAUDE.md).
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(
+            child: BarChart(
+              BarChartData(
+                borderData: FlBorderData(show: false),
+                gridData: const FlGridData(show: false),
+                titlesData: FlTitlesData(
+                  leftTitles: const AxisTitles(),
+                  rightTitles: const AxisTitles(),
+                  topTitles: const AxisTitles(),
+                  bottomTitles: AxisTitles(
+                    sideTitles: SideTitles(
+                      showTitles: true,
+                      reservedSize: 32,
+                      // Selang-seling supaya tanggal tidak berimpit di 360 dp.
+                      getTitlesWidget: (value, _) => Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.sm),
+                        child: Text(
+                          (days.length - 1 - value.toInt()).isEven
+                              ? formatAxisDate(days[value.toInt()].date)
+                              : '',
+                          textScaler: TextScaler.noScaling,
+                          style: style,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                barTouchData: BarTouchData(
+                  touchTooltipData: BarTouchTooltipData(
+                    fitInsideHorizontally: true,
+                    fitInsideVertically: true,
+                    getTooltipColor: (_) => context.colors.onSurface,
+                    getTooltipItem: (group, _, _, _) => BarTooltipItem(
+                      formatRupiah(days[group.x].sales),
+                      context.text.bodySmall!.copyWith(
+                        color: context.colors.surface,
+                      ),
+                    ),
+                  ),
+                ),
+                barGroups: [
+                  for (final (i, day) in days.indexed)
+                    BarChartGroupData(
+                      x: i,
+                      barRods: [
+                        BarChartRodData(
+                          toY: day.sales.toDouble(),
+                          color: context.colors.primary,
+                          width: 24,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(AppSpace.xs),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
