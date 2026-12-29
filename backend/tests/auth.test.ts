@@ -147,6 +147,16 @@ describe('POST /auth/login', () => {
     expect(user).toMatchObject({ failedAttempts: 0, lockedUntil: null });
   });
 
+  it('setelah masa kunci habis, hitungan mulai dari awal', async () => {
+    const owner = await registerOwner(app);
+    await prisma.user.update({
+      where: { id: owner.userId },
+      data: { failedAttempts: 5, lockedUntil: new Date(Date.now() - 1000) },
+    });
+    for (let i = 0; i < 4; i++) await tryLogin(owner.phone, '739154').expect(401);
+    await tryLogin(owner.phone, '739154').expect(423);
+  });
+
   it('berhasil masuk mengembalikan hitungan ke 0', async () => {
     const owner = await registerOwner(app);
     for (let i = 0; i < 4; i++) await tryLogin(owner.phone, '739154').expect(401);
@@ -222,10 +232,11 @@ describe('POST /auth/refresh', () => {
     await refresh(first.refreshToken).expect(200);
   });
 
-  it('E22: dipakai ulang setelah 60 detik → seluruh keluarga token dicabut', async () => {
+  it('E22: dipakai ulang setelah penggantinya terpakai → seluruh keluarga token dicabut', async () => {
     const other = await login(app, owner.phone);
     const session = await login(app, owner.phone);
-    const latest = tokensOf(await refresh(session.refreshToken).expect(200));
+    const second = tokensOf(await refresh(session.refreshToken).expect(200));
+    const latest = tokensOf(await refresh(second.refreshToken).expect(200));
     await backdate(owner.userId, 61);
 
     expect(errorOf(await refresh(session.refreshToken).expect(401)).code).toBe('SESSION_EXPIRED');
@@ -233,6 +244,26 @@ describe('POST /auth/refresh', () => {
     expect(errorOf(await me(latest.accessToken).expect(401)).code).toBe('SESSION_EXPIRED');
     // Sesi di HP lain tidak ikut berakhir.
     await me(other.token).expect(200);
+  });
+
+  it('E22b: respons hilang dan baru dicoba lagi setelah 60 detik → sesi tetap hidup', async () => {
+    const session = await login(app, owner.phone);
+    await refresh(session.refreshToken).expect(200); // Responsnya tidak pernah sampai ke HP.
+    await backdate(owner.userId, 3600);
+    const retried = tokensOf(await refresh(session.refreshToken).expect(200));
+    await me(retried.accessToken).expect(200);
+    await refresh(retried.refreshToken).expect(200);
+  });
+
+  it('pencuri memakai token lama lebih dulu: refresh pemilik mengakhiri sesi keduanya', async () => {
+    const session = await login(app, owner.phone);
+    const victim = tokensOf(await refresh(session.refreshToken).expect(200));
+    await backdate(owner.userId, 61);
+    const thief = tokensOf(await refresh(session.refreshToken).expect(200));
+
+    expect(errorOf(await refresh(victim.refreshToken).expect(401)).code).toBe('SESSION_EXPIRED');
+    await me(thief.accessToken).expect(401);
+    await refresh(thief.refreshToken).expect(401);
   });
 
   it('dua refresh bersamaan dengan token sama sama-sama berhasil', async () => {
@@ -322,8 +353,20 @@ describe('reset PIN oleh admin', () => {
 });
 
 describe('batas laju', () => {
+  it('sesi yang sudah berakhir dibatasi per IP, sesi yang sah tidak ikut terhitung', async () => {
+    const limited = buildApp({ rateLimits: { auth: 1000, general: 1000, unauthorized: 3 } });
+    const active = await registerOwner(app);
+    const ended = await registerOwner(app);
+    await call(app, 'post', '/auth/logout', ended.token).send({ refreshToken: ended.refreshToken }).expect(204);
+
+    for (let i = 0; i < 10; i++) await call(limited, 'get', '/me', active.token).expect(200);
+    for (let i = 0; i < 3; i++) await call(limited, 'get', '/me', ended.token).expect(401);
+    const res = await call(limited, 'get', '/me', ended.token).expect(429);
+    expect(errorOf(res).code).toBe('RATE_LIMITED');
+  });
+
   it('masuk dan daftar dibatasi per IP dengan Retry-After', async () => {
-    const limited = buildApp({ rateLimits: { auth: 2, general: 100 } });
+    const limited = buildApp({ rateLimits: { auth: 2, general: 100, unauthorized: 1000 } });
     const attempt = () => call(limited, 'post', '/auth/login').send({ phone: randomPhone(), pin: PIN });
     await attempt().expect(401);
     await attempt().expect(401);
@@ -333,7 +376,7 @@ describe('batas laju', () => {
   });
 
   it('endpoint lain dibatasi per pengguna, bukan per IP', async () => {
-    const limited = buildApp({ rateLimits: { auth: 100, general: 2 } });
+    const limited = buildApp({ rateLimits: { auth: 100, general: 2, unauthorized: 1000 } });
     const [a, b] = [await registerOwner(limited), await registerOwner(limited)];
     await call(limited, 'get', '/me', a.token).expect(200);
     await call(limited, 'get', '/me', a.token).expect(200);

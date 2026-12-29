@@ -1,6 +1,6 @@
 import type { PrismaClient } from '../../../generated/prisma/client.js';
 import { AppError, notFound } from '../../lib/errors.js';
-import { inTransaction, isUniqueViolation } from '../../lib/prisma.js';
+import { inTransaction, isUniqueViolation, type Tx } from '../../lib/prisma.js';
 import type { CreateCategoryInput, UpdateCategoryInput } from './schema.js';
 
 const select = { id: true, name: true, sortOrder: true };
@@ -17,22 +17,32 @@ export class CategoryService {
   }
 
   async update(warungId: string, id: string, { name, sortOrder }: UpdateCategoryInput) {
-    const { count } = await this.prisma.category
-      .updateMany({ where: { id, warungId }, data: { name, sortOrder } })
-      .catch(rethrowDuplicate);
-    if (count === 0) throw notFound();
-    return this.prisma.category.findUniqueOrThrow({ where: { id }, select });
+    return inTransaction(this.prisma, async (tx) => {
+      await lockCategory(tx, warungId, id, 'UPDATE');
+      return tx.category.update({ where: { id }, data: { name, sortOrder }, select });
+    }).catch(rethrowDuplicate);
   }
 
   async remove(warungId: string, id: string): Promise<void> {
     await inTransaction(this.prisma, async (tx) => {
-      const category = await tx.category.findFirst({ where: { id, warungId }, select: { id: true } });
-      if (!category) throw notFound();
+      await lockCategory(tx, warungId, id, 'UPDATE');
       // Tidak mengandalkan ON DELETE SET NULL: updatedAt harus ikut berubah supaya HP menyinkronkan barangnya.
       await tx.product.updateMany({ where: { categoryId: id }, data: { categoryId: null } });
       await tx.category.delete({ where: { id } });
     });
   }
+}
+
+/**
+ * Mengunci kategori sampai transaksi selesai. Milik warung lain dianggap tidak ada.
+ * Selalu dikunci sebelum baris Product, supaya menghapus kategori dan menyimpan barang tidak saling menunggu.
+ */
+export async function lockCategory(tx: Tx, warungId: string, id: string, mode: 'UPDATE' | 'SHARE'): Promise<void> {
+  const rows =
+    mode === 'UPDATE'
+      ? await tx.$queryRaw<unknown[]>`SELECT id FROM Category WHERE id = ${id} AND warungId = ${warungId} FOR UPDATE`
+      : await tx.$queryRaw<unknown[]>`SELECT id FROM Category WHERE id = ${id} AND warungId = ${warungId} FOR SHARE`;
+  if (rows.length === 0) throw notFound();
 }
 
 function rethrowDuplicate(error: unknown): never {

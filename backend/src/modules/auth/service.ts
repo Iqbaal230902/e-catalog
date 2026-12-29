@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import type { PrismaClient, User, Warung } from '../../../generated/prisma/client.js';
+import type { PrismaClient, RefreshToken, User, Warung } from '../../../generated/prisma/client.js';
 import { AppError, invalidFields } from '../../lib/errors.js';
 import { inTransaction, isUniqueViolation, type Tx } from '../../lib/prisma.js';
 import { DEFAULT_CATEGORIES } from '../categories/default-categories.js';
@@ -77,14 +77,17 @@ export class AuthService {
       const token = await tx.refreshToken.findUniqueOrThrow({ where: { tokenHash } });
       const now = Date.now();
       if (!user.isActive) return new AppError('ACCOUNT_INACTIVE', 403);
-      if (token.revokedAt || token.expiresAt.getTime() <= now) return new AppError('SESSION_EXPIRED', 401);
-      if (token.rotatedAt && now - token.rotatedAt.getTime() > ROTATION_GRACE_MS) {
-        // Dipakai ulang jauh setelah diganti: anggap dicuri, akhiri seluruh sesi ini.
+      if (token.revokedAt || (await successorUsed(tx, token, now))) {
+        // Token yang sudah diganti dipakai lagi: anggap dicuri, akhiri seluruh sesi ini.
         await revokeFamily(tx, user.id, token.familyId);
         return new AppError('SESSION_EXPIRED', 401);
       }
+      if (token.expiresAt.getTime() <= now) return new AppError('SESSION_EXPIRED', 401);
       if (!token.rotatedAt) {
         await tx.refreshToken.update({ where: { id: token.id }, data: { rotatedAt: new Date(now) } });
+      } else if (now - token.rotatedAt.getTime() > ROTATION_GRACE_MS) {
+        // Respons rotasi sebelumnya tidak pernah sampai ke HP. Pengganti yang hilang tidak boleh dipakai lagi.
+        await tx.refreshToken.updateMany({ where: { ...successorsOf(token), revokedAt: null }, data: { revokedAt: new Date(now) } });
       }
       return this.issueTokens(tx, user.id, token.familyId);
     });
@@ -144,8 +147,16 @@ export class AuthService {
 
   private async issueTokens(tx: Tx, userId: string, familyId: string) {
     const refreshToken = newRefreshToken();
+    // Jam yang sama dengan `rotatedAt`, karena keduanya dibandingkan saat token lama dikirim ulang.
+    const createdAt = new Date();
     await tx.refreshToken.create({
-      data: { userId, familyId, tokenHash: hashToken(refreshToken), expiresAt: new Date(Date.now() + REFRESH_TOKEN_MS) },
+      data: {
+        userId,
+        familyId,
+        tokenHash: hashToken(refreshToken),
+        createdAt,
+        expiresAt: new Date(createdAt.getTime() + REFRESH_TOKEN_MS),
+      },
     });
     return { accessToken: await this.tokens.sign(userId, familyId), refreshToken };
   }
@@ -190,7 +201,8 @@ async function checkPin(tx: Tx, user: User, pin: string): Promise<AppError | nul
     return null;
   }
 
-  const failedAttempts = user.failedAttempts + 1;
+  // Masa kunci sebelumnya sudah habis: hitungan mulai dari awal.
+  const failedAttempts = (user.lockedUntil ? 0 : user.failedAttempts) + 1;
   const lockedUntil = failedAttempts >= MAX_FAILED_ATTEMPTS ? new Date(now + LOCK_MS) : null;
   await tx.user.update({ where: { id: user.id }, data: { failedAttempts, lockedUntil } });
   return lockedUntil ? locked(lockedUntil, now) : new AppError('INVALID_CREDENTIALS', 401);
@@ -198,6 +210,19 @@ async function checkPin(tx: Tx, user: User, pin: string): Promise<AppError | nul
 
 function locked(until: Date, now: number): AppError {
   return new AppError('ACCOUNT_LOCKED', 423, { retryAfterSeconds: Math.ceil((until.getTime() - now) / 1000) });
+}
+
+const successorsOf = (token: RefreshToken) => ({
+  userId: token.userId,
+  familyId: token.familyId,
+  id: { not: token.id },
+  createdAt: { gte: token.rotatedAt ?? new Date() },
+});
+
+/** Lewat masa toleransi, token lama hanya diterima selama belum ada penggantinya yang pernah dipakai. */
+async function successorUsed(tx: Tx, token: RefreshToken, now: number): Promise<boolean> {
+  if (!token.rotatedAt || now - token.rotatedAt.getTime() <= ROTATION_GRACE_MS) return false;
+  return (await tx.refreshToken.count({ where: { ...successorsOf(token), rotatedAt: { not: null } } })) > 0;
 }
 
 async function revokeFamily(tx: Tx, userId: string, familyId: string): Promise<void> {

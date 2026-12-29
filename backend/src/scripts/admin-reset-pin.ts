@@ -1,6 +1,6 @@
 import { userInfo } from 'node:os';
 import { parseDatabaseEnv } from '../env.js';
-import { createLogger } from '../lib/logger.js';
+import { openAdminLog } from '../lib/admin-log.js';
 import { createPrisma } from '../lib/prisma.js';
 import { normalizePhone } from '../modules/auth/phone-pin.js';
 import { resetOwnerPin } from '../modules/auth/service.js';
@@ -12,11 +12,15 @@ if (!phone) {
 }
 
 const env = parseDatabaseEnv(process.env);
+const logFile = process.env.ADMIN_LOG_FILE ?? 'logs/admin.log';
 const prisma = createPrisma(env.DATABASE_URL);
 try {
+  const log = openAdminLog(logFile);
   const { userId, pin } = await resetOwnerPin(prisma, phone);
-  // Jejak audit, tanpa PIN dan nomor HP. Waktu ditambahkan pino. Level tetap, supaya selalu tercatat.
-  createLogger('info').info({ event: 'admin_reset_pin', admin: process.env.ADMIN_NAME ?? userInfo().username, userId }, 'PIN pemilik di-reset');
+  // Tanpa PIN dan nomor HP.
+  log.write({ event: 'admin_reset_pin', admin: process.env.ADMIN_NAME ?? userInfo().username, userId });
+  log.close();
+  console.log(`Dicatat di ${logFile}: PIN pemilik di-reset untuk ${userId}.`);
   console.log(`PIN sementara: ${pin}\nSampaikan lewat telepon ke nomor terdaftar. PIN ini tidak bisa ditampilkan lagi.`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

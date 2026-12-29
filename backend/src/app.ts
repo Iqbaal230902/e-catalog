@@ -7,7 +7,7 @@ import type { PrismaClient } from '../generated/prisma/client.js';
 import { requireAppVersion } from './middleware/app-version.js';
 import { byUser, requireAuth, requirePinChanged } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
-import { limitPerMinute } from './middleware/rate-limit.js';
+import { limitPerMinute, limitUnauthorizedPerMinute } from './middleware/rate-limit.js';
 import { authRoutes, meRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
 import { AccessTokens } from './modules/auth/tokens.js';
@@ -24,8 +24,8 @@ export interface AppConfig {
   publicUrl: string;
   uploadDir: string;
   trustProxy: number;
-  /** Permintaan per menit: masuk dan daftar per IP, sisanya per pengguna. */
-  rateLimits: { auth: number; general: number };
+  /** Permintaan per menit: masuk dan daftar per IP, sisanya per pengguna. `unauthorized`: respons 401 per IP. */
+  rateLimits: { auth: number; general: number; unauthorized: number };
 }
 
 export interface AppDeps {
@@ -37,7 +37,7 @@ export interface AppDeps {
 export function createApp({ prisma, logger, config }: AppDeps): Express {
   const auth = new AuthService(prisma, new AccessTokens(config.jwtSecret));
   const { rateLimits } = config;
-  const signedIn = [requireAuth(auth), limitPerMinute(rateLimits.general, byUser)];
+  const signedIn = [limitUnauthorizedPerMinute(rateLimits.unauthorized), requireAuth(auth), limitPerMinute(rateLimits.general, byUser)];
 
   const app = express();
   app.set('trust proxy', config.trustProxy);

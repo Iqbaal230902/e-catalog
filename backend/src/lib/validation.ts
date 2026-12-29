@@ -28,10 +28,17 @@ export function idParam(req: Request, name = 'id'): string {
   return result.data.toLowerCase();
 }
 
+// Karakter kontrol dan tak terlihat. ZWJ hanya dipertahankan di dalam emoji gabungan.
+const INVISIBLE = /(?!\u200D)[\p{Cc}\p{Cf}\u115F\u1160\u2800\u3164\uFFA0]/gu;
+const STRAY_JOINER = /(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F])\u200D|\u200D(?!\p{Extended_Pictographic})/gu;
+
+const cleanName = (value: string) =>
+  value.replace(/\s+/g, ' ').replace(INVISIBLE, '').replace(STRAY_JOINER, '').replace(/ +/g, ' ').trim();
+
 export const name = (min: number, max: number, message: string) =>
   z
     .string(message)
-    .transform((value) => value.trim().replace(/\s+/g, ' '))
+    .transform(cleanName)
     .pipe(z.string().min(min, message).max(max, `Maksimal ${max} karakter`));
 
 export const uuid = z.uuid().transform((value) => value.toLowerCase());

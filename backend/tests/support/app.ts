@@ -14,7 +14,7 @@ export const config: AppConfig = {
   publicUrl: 'http://localhost:3000',
   uploadDir: mkdtempSync(join(tmpdir(), 'stokwarung-test-')),
   trustProxy: 0,
-  rateLimits: { auth: 1000, general: 1000 },
+  rateLimits: { auth: 1000, general: 1000, unauthorized: 1000 },
 };
 
 export const buildApp = (overrides: Partial<AppConfig> = {}) =>

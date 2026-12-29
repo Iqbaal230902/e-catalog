@@ -4,6 +4,7 @@ import { AppError, invalidFields, notFound } from '../../lib/errors.js';
 import { inTransaction, isUniqueViolation, type Tx } from '../../lib/prisma.js';
 import { decodeCursor, encodeCursor } from '../../lib/validation.js';
 import type { Session } from '../auth/service.js';
+import { lockCategory } from '../categories/service.js';
 import { toProductImage } from '../files/image.js';
 import type { FileStorage } from '../files/storage.js';
 import { StockService } from '../stock/service.js';
@@ -70,7 +71,7 @@ export class ProductService {
     try {
       const id = await inTransaction(this.prisma, async (tx) => {
         await assertRoomForProduct(tx, warungId);
-        await assertCategory(tx, warungId, input.categoryId);
+        if (input.categoryId) await lockCategory(tx, warungId, input.categoryId, 'SHARE');
         const product = await tx.product.create({
           data: {
             warungId,
@@ -111,12 +112,12 @@ export class ProductService {
     const { warungId } = session;
     try {
       await inTransaction(this.prisma, async (tx) => {
+        if (input.categoryId) await lockCategory(tx, warungId, input.categoryId, 'SHARE');
         const product = await lockProduct(tx, warungId, id);
         if (input.freshDays !== undefined) {
           const error = freshDaysError(product.kind, input.freshDays);
           if (error) throw invalidFields({ freshDays: error });
         }
-        await assertCategory(tx, warungId, input.categoryId);
         await tx.product.update({ where: { id }, data: input });
       });
     } catch (error) {
@@ -340,9 +341,4 @@ async function assertRoomForUnit(tx: Tx, productId: string): Promise<void> {
 /** Perubahan satuan juga memperbarui barangnya, supaya sinkronisasi ke HP menangkapnya. */
 async function touch(tx: Tx, productId: string): Promise<void> {
   await tx.product.update({ where: { id: productId }, data: { updatedAt: new Date() } });
-}
-
-async function assertCategory(tx: Tx, warungId: string, categoryId: string | null | undefined): Promise<void> {
-  if (!categoryId) return;
-  if ((await tx.category.count({ where: { id: categoryId, warungId } })) === 0) throw notFound();
 }

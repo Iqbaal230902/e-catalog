@@ -81,17 +81,20 @@ Aturan pelaksanaan:
 
 - **Nomor HP** dinormalkan ke `+62…`. Terima `08…`, `62…`, `+62…`, serta spasi dan tanda hubung. Panjang setelah `+62`: 9–12 digit, dimulai angka 8.
 - **PIN** 6 digit. Tolak angka sama semua, urutan naik/turun, dan enam digit terakhir nomor HP (`WEAK_PIN`). Disimpan dengan argon2id.
-- **Kunci akun:** 5 kali salah berturut-turut → terkunci 15 menit. Hitungan kembali 0 setelah berhasil masuk. Nomor yang tidak terdaftar tetap menjalankan hash tiruan dan membalas `INVALID_CREDENTIALS`.
-- **Batas laju:** `/auth/login` dan `/auth/register` 10 kali per menit per IP. Endpoint lain 120 kali per menit per pengguna. Antrean offline mematuhi `Retry-After`.
+- **Kunci akun:** 5 kali salah berturut-turut → terkunci 15 menit. Hitungan kembali 0 setelah berhasil masuk atau setelah masa kunci habis. Nomor yang tidak terdaftar tetap menjalankan hash tiruan dan membalas `INVALID_CREDENTIALS`.
+- **Batas laju:** `/auth/login` dan `/auth/register` 10 kali per menit per IP. Endpoint lain 120 kali per menit per pengguna. Respons `401` di endpoint yang butuh login dibatasi 300 kali per menit per IP, supaya sesi yang sudah berakhir tidak membebani database. Hanya `401` yang dihitung, karena banyak pelanggan operator seluler berbagi satu IP. Antrean offline mematuhi `Retry-After`.
 - **Token:** access 15 menit, refresh 60 hari, dirotasi setiap dipakai.
-- **Toleransi rotasi 60 detik:** token yang baru dirotasi masih diterima dalam 60 detik, karena sinyal jelek sering menghilangkan respons. Setelah itu, pemakaian ulang dianggap pencurian: seluruh `familyId` dicabut.
+- **Toleransi rotasi:** sinyal jelek sering menghilangkan respons, jadi token yang sudah dirotasi masih diterima:
+  - dalam 60 detik setelah dirotasi, atau
+  - setelah itu, selama belum ada token penggantinya yang pernah dipakai untuk refresh. Pengganti yang tidak pernah dipakai itu dicabut dan diganti token baru.
+- **Pencurian token:** seluruh `familyId` dicabut jika token lama dipakai lagi setelah penggantinya terpakai, atau jika token pengganti yang sudah dicabut dipakai. Risiko yang diterima: token curian yang penggantinya belum terpakai masih bisa dipakai sekali, tetapi sesi berakhir begitu pemiliknya refresh.
 - Ganti PIN, reset PIN, dan nonaktifkan akun mencabut sesi terkait. Pada ganti PIN sendiri, sesi yang sedang dipakai tetap hidup; karena itu access token memuat `familyId`.
 - **Lupa PIN:** STAFF di-reset oleh OWNER. OWNER di-reset lewat skrip admin `npm run admin:reset-pin -- <phone>` setelah verifikasi manual. Skrip ini menetapkan PIN acak dan `mustChangePin`.
 
 **Tanpa OTP (sudah diputuskan).** Akibatnya nomor HP bukan bukti kepemilikan. Karena itu:
 
 - Sebelum reset PIN pemilik, admin mencocokkan nama warung, perkiraan bulan daftar, dan tiga nama barang atau pelanggan, lalu menelepon balik ke nomor terdaftar.
-- Setiap reset dicatat di log: waktu, admin, dan `userId`.
+- Setiap reset dicatat di terminal dan di file `ADMIN_LOG_FILE` (bawaan `logs/admin.log`): waktu, admin, dan `userId`. Jika file itu tidak bisa ditulis, reset dibatalkan.
 - Aplikasi menyarankan pemilik memeriksa nomor HP sekali lagi sebelum menyelesaikan pendaftaran.
 
 ## 4. Mesin stok
@@ -323,7 +326,8 @@ Label di aplikasi memakai "laba kotor", bukan "untung bersih", karena listrik, s
 | E19 | STAFF meminta barang dan transaksi | Semua field 🔒 bernilai `null` |
 | E20 | Id milik warung lain di semua endpoint | `404` |
 | E21 | STAFF dinonaktifkan saat tokennya masih berlaku | Request berikutnya `ACCOUNT_INACTIVE` |
-| E22 | Refresh token dipakai ulang setelah 60 detik | Seluruh keluarga token dicabut |
+| E22 | Refresh token dipakai ulang setelah 60 detik, penggantinya sudah terpakai | Seluruh keluarga token dicabut |
+| E22b | Sama, tetapi penggantinya belum pernah terpakai (respons hilang) | Token baru diberikan, pengganti lama dicabut |
 | E23 | OWNER terakhir menonaktifkan dirinya | `LAST_OWNER` |
 | E24 | Penjualan dikasbon sebagian | Contoh di 5.2, I6 dan I7 benar |
 | E25 | Dua HP menerima pembayaran pelunasan yang sama saat offline | Keduanya masuk, saldo negatif tampil sebagai titipan, salah satu bisa dibatalkan |
@@ -339,7 +343,7 @@ Label di aplikasi memakai "laba kotor", bukan "untung bersih", karena listrik, s
 ## 11. Kebutuhan non-fungsional
 
 - **Kecepatan:** p95 `POST /transactions/*` ≤ 500 ms untuk 10 item; laporan 31 hari ≤ 1 detik, dengan 5.000 barang dan 100.000 transaksi.
-- **Keamanan:** HTTPS wajib, `helmet`, body JSON maks 256 KB, rahasia di environment variable, akun database aplikasi tanpa hak `DROP`.
+- **Keamanan:** HTTPS wajib, `helmet`, body JSON maks 256 KB, rahasia di environment variable, akun database aplikasi tanpa hak `DROP`. `NODE_ENV` wajib diisi; tanpa itu server tidak mau berjalan.
 - **Log:** JSON dengan `requestId`, `userId`, `warungId`, durasi, dan kode error. PIN, token, nomor HP, dan nama pelanggan disamarkan.
 - **Backup:** harian, disimpan 14 hari. Pemulihan diuji sebelum rilis dan setiap tiga bulan.
 - **Versi aplikasi:** `MIN_APP_VERSION` di environment. Di bawahnya dibalas `APP_OUTDATED`.

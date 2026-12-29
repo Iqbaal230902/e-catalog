@@ -40,7 +40,11 @@ export const createProductSchema = z
       .strictObject({
         qty: decimal(3, '99999999', 'Angka stok belum benar', false),
         totalCost: z.int('Isi total modal').min(0, 'Isi total modal').max(2_000_000_000, 'Total modal terlalu besar'),
-        expiresOn: z.iso.date('Tanggal belum benar').nullable().default(null),
+        expiresOn: z.iso
+          .date('Tanggal belum benar')
+          .refine((date) => date >= '2000-01-01' && date <= '2100-12-31', 'Tanggal belum benar')
+          .nullable()
+          .default(null),
       })
       .nullable()
       .default(null),

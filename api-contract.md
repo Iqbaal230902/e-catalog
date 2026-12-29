@@ -4,7 +4,7 @@ Kesepakatan antara backend dan mobile. Disetujui **sebelum** kedua sisi mulai me
 
 - Base URL: `https://<domain>/api/v1`
 - Format: JSON UTF-8. Unggah foto memakai `multipart/form-data`.
-- Versi dokumen: 1.2 (MVP)
+- Versi dokumen: 1.3 (MVP)
 
 ## 1. Aturan umum
 
@@ -29,6 +29,8 @@ Server selalu membalas `X-Request-Id`. Tampilkan di layar error supaya mudah dil
 | Waktu | ISO 8601 UTC | `"2026-12-28T01:15:00.000Z"` |
 | Tanggal | `YYYY-MM-DD`, menurut zona waktu warung | `"2026-12-30"` |
 | Id | UUID | |
+
+Karakter kontrol dan karakter tak terlihat di dalam nama dibuang sebelum divalidasi.
 
 Request yang mengirim qty sebagai angka ditolak dengan `VALIDATION_ERROR`. Field yang tidak dikenal juga ditolak.
 
@@ -179,7 +181,7 @@ Error: `INVALID_CREDENTIALS`, `ACCOUNT_LOCKED` (`details.retryAfterSeconds`), `A
 ### POST /auth/refresh
 
 Body `{ "refreshToken" }`. Respons `200`: `{ "data": { "accessToken", "refreshToken" } }`.
-Token lama diganti. Error: `SESSION_EXPIRED`, dan pengguna harus masuk lagi.
+Token lama diganti. Jika respons tidak sampai, kirim ulang token lama: tetap diterima selama penggantinya belum pernah dipakai. Error: `SESSION_EXPIRED`, dan pengguna harus masuk lagi.
 
 ### POST /auth/logout
 
@@ -279,7 +281,7 @@ Cara sinkronisasi:
 
 Batas 5.000 barang aktif per warung dan 10 satuan aktif per barang. Melewatinya → `VALIDATION_ERROR`, juga saat memulihkan barang atau satuan.
 
-`units` dan `opening` opsional. `opening.qty` dalam satuan dasar. Respons `201` berisi Product.
+`units` dan `opening` opsional. `opening.qty` dalam satuan dasar. `opening.expiresOn` antara tahun 2000 dan 2100. Respons `201` berisi Product.
 
 Error: `DUPLICATE_PRODUCT` dan `DUPLICATE_BARCODE`, keduanya dengan `details: { "productId", "productName", "archived" }`, supaya aplikasi bisa menawarkan "Buka barang" atau "Aktifkan lagi".
 

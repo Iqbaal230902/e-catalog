@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createStaff, errorOf, registerOwner, type Account } from './support/accounts.js';
 import { buildApp, call, prisma } from './support/app.js';
+import { createProduct, kemasan } from './support/products.js';
 
 const app = buildApp();
 let owner: Account;
@@ -48,6 +49,28 @@ describe('/categories', () => {
     const category = await create('Obat');
     const res = await call(app, 'patch', `/categories/${category.id}`, owner.token).send({ sortOrder: 5 }).expect(200);
     expect(res.body).toEqual({ data: { id: category.id, name: 'Obat', sortOrder: 5 } });
+  });
+
+  it('PATCH tanpa field tidak mengubah apa pun', async () => {
+    const category = await create('Alat Tulis');
+    const res = await call(app, 'patch', `/categories/${category.id}`, owner.token).send({}).expect(200);
+    expect(res.body).toEqual({ data: { id: category.id, name: 'Alat Tulis', sortOrder: 0 } });
+    await call(app, 'patch', `/categories/${category.id}`, stranger.token).send({}).expect(404);
+  });
+
+  it('kategori dihapus saat barang disimpan: berhasil atau 404, tidak pernah 500', async () => {
+    const product = await createProduct(app, owner, kemasan('Barang Balapan'));
+    for (let i = 0; i < 25; i++) {
+      const category = await create(`Balapan ${i}`);
+      const [created, updated, removed] = await Promise.all([
+        call(app, 'post', '/products', owner.token).send(kemasan(`Balapan ${i}`, { categoryId: category.id })),
+        call(app, 'patch', `/products/${product.id}`, owner.token).send({ categoryId: category.id }),
+        call(app, 'delete', `/categories/${category.id}`, owner.token),
+      ]);
+      expect([201, 404]).toContain(created.status);
+      expect([200, 404]).toContain(updated.status);
+      expect(removed.status).toBe(204);
+    }
   });
 
   it('menghapus kategori membuat barangnya tanpa kategori dan ikut tersinkron', async () => {

@@ -16,7 +16,7 @@ const app = createApp({
     publicUrl: env.PUBLIC_URL,
     uploadDir: env.UPLOAD_DIR,
     trustProxy: env.TRUST_PROXY,
-    rateLimits: { auth: 10, general: 120 },
+    rateLimits: { auth: 10, general: 120, unauthorized: 300 },
   },
 });
 

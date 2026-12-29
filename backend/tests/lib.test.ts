@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parseEnv } from '../src/env.js';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseDatabaseEnv, parseEnv } from '../src/env.js';
 import { roundCost, roundRupiah } from '../src/lib/money.js';
 import { roundQty } from '../src/lib/qty.js';
+import { openAdminLog } from '../src/lib/admin-log.js';
+import { name } from '../src/lib/validation.js';
+import { createProductSchema } from '../src/modules/products/schema.js';
 import { dateColumn, localDate } from '../src/lib/time.js';
 
 describe('pembulatan', () => {
@@ -31,5 +37,55 @@ describe('waktu', () => {
 describe('env', () => {
   it('menolak DATABASE_URL kosong', () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
+  });
+
+  it('NODE_ENV wajib diisi, juga untuk skrip dan seed', () => {
+    expect(() => parseEnv({})).toThrow(/NODE_ENV/);
+    expect(() => parseDatabaseEnv({ DATABASE_URL: 'mysql://localhost/x' })).toThrow(/NODE_ENV/);
+  });
+});
+
+describe('nama', () => {
+  const clean = (value: string) => name(1, 100, 'Isi nama').safeParse(value).data;
+
+  it.each([
+    ['  Cabai \n  Rawit ', 'Cabai Rawit'],
+    ['Cabai\u0000\u200B Rawit\u202E', 'Cabai Rawit'],
+    ['Teh \u200B Botol', 'Teh Botol'],
+    ['Permen \u{1F468}\u200D\u{1F33E}', 'Permen \u{1F468}\u200D\u{1F33E}'],
+    ['Ca\u200Dbai', 'Cabai'],
+    ['\u200B\u3164\u2800', undefined],
+    ['\u200D', undefined],
+  ])('%j → %j', (input, expected) => {
+    expect(clean(input)).toBe(expected);
+  });
+});
+
+describe('kedaluwarsa stok awal', () => {
+  const parseDate = (expiresOn: string) =>
+    createProductSchema.safeParse({
+      name: 'Mi',
+      kind: 'PACKAGED',
+      baseUnit: { name: 'pcs', sellPrice: 1 },
+      opening: { qty: '1', totalCost: 1, expiresOn },
+    }).success;
+
+  it('menolak tahun yang tidak masuk akal', () => {
+    expect(parseDate('0000-01-01')).toBe(false);
+    expect(parseDate('9999-01-01')).toBe(false);
+    expect(parseDate('2027-01-01')).toBe(true);
+  });
+});
+
+describe('jejak audit admin', () => {
+  it('menambah baris tanpa menghapus yang lama', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'stokwarung-log-')), 'logs', 'admin.log');
+    for (const userId of ['a', 'b']) {
+      const log = openAdminLog(path);
+      log.write({ event: 'admin_reset_pin', userId });
+      log.close();
+    }
+    const entries = readFileSync(path, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { userId: string });
+    expect(entries.map((entry) => entry.userId)).toEqual(['a', 'b']);
   });
 });
