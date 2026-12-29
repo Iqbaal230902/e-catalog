@@ -34,14 +34,19 @@ class AppPage extends StatelessWidget {
       appBar: AppBar(title: Text(title), actions: actions),
       floatingActionButton: fab,
       bottomNavigationBar: bottom == null ? null : BottomPanel(child: bottom!),
-      body: ListView(
+      // Bukan ListView: baris yang disisipkan (pesan error) akan membuat ulang
+      // kolom di bawahnya, sehingga isiannya hilang.
+      body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           AppSpace.screen,
           AppSpace.sm,
           AppSpace.screen,
           fab == null ? AppSpace.xl : 96,
         ),
-        children: [if (isSample) const SampleNotice(), ...children],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [if (isSample) const SampleNotice(), ...children],
+        ),
       ),
     );
   }

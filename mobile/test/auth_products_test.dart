@@ -83,6 +83,9 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, S.login));
     await tester.pumpAndSettle();
     expect(find.text(S.wrongCredentials), findsOneWidget);
+    // Pesan yang disisipkan tidak boleh mengosongkan isian.
+    expect(find.text('081234567890'), findsOneWidget);
+    expect(find.text('482913'), findsOneWidget);
 
     server.on(
       'POST /auth/login',
@@ -268,6 +271,26 @@ void main() {
       server.requests.skip(before).where((r) => r.method != 'GET'),
       isEmpty,
     );
+  });
+
+  testWidgets('peringatan di bawah modal tidak mengosongkan isian', (
+    tester,
+  ) async {
+    await openApp(
+      tester,
+      warungServer(),
+      session: sessionJson(),
+      route: Routes.editProduct('p1'),
+    );
+    await tapText(tester, S.moreSettings);
+    await tester.enterText(field(S.lowStockLimit), '7,5');
+    await tester.enterText(field(S.productName), 'Cabai Merah');
+    await tester.enterText(field(S.pricePer('kg')), '40000');
+    await tester.pumpAndSettle();
+    expect(find.text(S.belowCost('Rp45.000')), findsOneWidget);
+    expect(find.text('Cabai Merah'), findsOneWidget);
+    expect(find.text('40.000'), findsOneWidget);
+    expect(find.text('7,5'), findsOneWidget);
   });
 
   testWidgets('penjaga: tanpa tombol tambah, ubah, modal, dan riwayat stok', (
