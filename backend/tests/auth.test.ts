@@ -297,7 +297,7 @@ describe('POST /me/pin', () => {
     await me(staff.token).expect(200);
     expect(errorOf(await call(app, 'get', '/categories', staff.token).expect(403)).code).toBe('PIN_CHANGE_REQUIRED');
     await change(staff.token, PIN, '739154').expect(204);
-    await call(app, 'get', '/categories', staff.token).expect(404);
+    await call(app, 'get', '/categories', staff.token).expect(200);
   });
 });
 

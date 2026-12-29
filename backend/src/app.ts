@@ -11,6 +11,8 @@ import { limitPerMinute } from './middleware/rate-limit.js';
 import { authRoutes, meRoutes } from './modules/auth/routes.js';
 import { AuthService } from './modules/auth/service.js';
 import { AccessTokens } from './modules/auth/tokens.js';
+import { categoryRoutes } from './modules/categories/routes.js';
+import { CategoryService } from './modules/categories/service.js';
 import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppConfig {
@@ -77,6 +79,7 @@ export function createApp({ prisma, logger, config }: AppDeps): Express {
   api.use(signedIn);
   api.use('/me', meRoutes(auth));
   api.use(requirePinChanged);
+  api.use('/categories', categoryRoutes(new CategoryService(prisma)));
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
