@@ -22,9 +22,9 @@ describe('X-App-Version', () => {
   it.each([
     ['1.1.9', 426],
     ['0.9.9', 426],
-    ['1.2.0', 404],
-    ['1.10.0', 404],
-    ['2.0.0', 404],
+    ['1.2.0', 401],
+    ['1.10.0', 401],
+    ['2.0.0', 401],
   ])('%s dengan minimum 1.2.0 → %i', async (version, status) => {
     await request(app).get('/api/v1/apa-saja').set('X-App-Version', version).expect(status);
   });
@@ -32,7 +32,7 @@ describe('X-App-Version', () => {
 
 describe('bentuk error', () => {
   it('rute tidak dikenal menjadi NOT_FOUND', async () => {
-    const res = await call(app, 'get', '/tidak-ada').expect(404);
+    const res = await request(app).get('/tidak-ada').expect(404);
     expect(res.body).toEqual({
       error: {
         code: 'NOT_FOUND',

@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:stock": "node --env-file-if-exists=.env dist/src/scripts/check-stock.js"
+    "check:stock": "node --env-file-if-exists=.env dist/src/scripts/check-stock.js",
+    "admin:reset-pin": "node --env-file-if-exists=.env dist/src/scripts/admin-reset-pin.js"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",

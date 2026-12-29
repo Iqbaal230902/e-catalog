@@ -5,7 +5,12 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import type { PrismaClient } from '../generated/prisma/client.js';
 import { requireAppVersion } from './middleware/app-version.js';
+import { byUser, requireAuth, requirePinChanged } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { limitPerMinute } from './middleware/rate-limit.js';
+import { authRoutes, meRoutes } from './modules/auth/routes.js';
+import { AuthService } from './modules/auth/service.js';
+import { AccessTokens } from './modules/auth/tokens.js';
 import { healthRoutes } from './modules/health/routes.js';
 
 export interface AppConfig {
@@ -24,7 +29,11 @@ export interface AppDeps {
   config: AppConfig;
 }
 
-export function createApp({ logger, config }: AppDeps): Express {
+export function createApp({ prisma, logger, config }: AppDeps): Express {
+  const auth = new AuthService(prisma, new AccessTokens(config.jwtSecret));
+  const { rateLimits } = config;
+  const signedIn = [requireAuth(auth), limitPerMinute(rateLimits.general, byUser)];
+
   const app = express();
   app.set('trust proxy', config.trustProxy);
 
@@ -57,6 +66,17 @@ export function createApp({ logger, config }: AppDeps): Express {
   api.use('/health', healthRoutes);
   api.use(requireAppVersion(config.minAppVersion));
   api.use(express.json({ limit: '256kb' }));
+  api.use(
+    '/auth',
+    authRoutes(auth, {
+      authLimit: limitPerMinute(rateLimits.auth),
+      publicLimit: limitPerMinute(rateLimits.general),
+      signedIn,
+    }),
+  );
+  api.use(signedIn);
+  api.use('/me', meRoutes(auth));
+  api.use(requirePinChanged);
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
