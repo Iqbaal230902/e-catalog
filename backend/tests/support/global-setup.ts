@@ -1,8 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import type { TestProject } from 'vitest/node';
 import { createPrisma } from '../../src/lib/prisma.js';
+import { findViolations } from '../../src/modules/stock/invariants.js';
 
-/** Menyiapkan database tes sungguhan: terapkan migrasi, lalu kosongkan semua tabel. */
+/**
+ * Menyiapkan database tes sungguhan: terapkan migrasi, lalu kosongkan semua tabel.
+ * Setelah semua tes selesai, invarian I1–I8 harus benar untuk seluruh data yang dihasilkan.
+ */
 export default async function setup(project: TestProject) {
   const url = project.config.env.TEST_DATABASE_URL as string;
   const database = new URL(url).pathname.slice(1);
@@ -26,4 +30,13 @@ export default async function setup(project: TestProject) {
   } finally {
     await prisma.$disconnect();
   }
+  return async () => {
+    const after = createPrisma(url);
+    try {
+      const violations = await findViolations(after);
+      if (violations.length > 0) throw new Error(`Invarian rusak setelah tes: ${JSON.stringify(violations.slice(0, 10))}`);
+    } finally {
+      await after.$disconnect();
+    }
+  };
 }

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { localDate } from '../src/lib/time.js';
-import { findViolations } from '../src/modules/stock/invariants.js';
 import { createStaff, errorOf, registerOwner, type Account } from './support/accounts.js';
 import { buildApp, call, prisma } from './support/app.js';
 import { cabai, createProduct, kemasan, productOf, type ProductBody } from './support/products.js';
@@ -16,10 +15,7 @@ beforeAll(async () => {
   staff = await createStaff(app, owner.warungId);
   stranger = await registerOwner(app);
 });
-afterAll(async () => {
-  expect(await findViolations(prisma)).toEqual([]);
-  await prisma.$disconnect();
-});
+afterAll(() => prisma.$disconnect());
 
 const post = (body: object, token = owner.token) => call(app, 'post', '/products', token).send(body);
 const patch = (id: string, body: object, token = owner.token) => call(app, 'patch', `/products/${id}`, token).send(body);

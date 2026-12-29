@@ -93,3 +93,16 @@ export function freshDaysError(kind: 'FRESH' | 'PACKAGED', days: number | null):
   if (kind === 'PACKAGED' && days !== null) return 'Masa segar hanya untuk barang segar';
   return null;
 }
+
+export const createUnitSchema = z.strictObject({ name: unitName, factor, sellPrice, barcode: barcode.default(null) });
+
+export const updateUnitSchema = z
+  .strictObject({ name: unitName, factor, sellPrice, barcode, archived: z.boolean() })
+  .partial();
+
+export const movementsQuerySchema = z.strictObject(pageQuery);
+export const movementCursorSchema = z.object({ id: z.string().regex(/^\d{1,19}$/).transform(BigInt) });
+
+export type CreateUnitInput = z.output<typeof createUnitSchema>;
+export type UpdateUnitInput = z.output<typeof updateUnitSchema>;
+export type MovementsQuery = z.output<typeof movementsQuerySchema>;

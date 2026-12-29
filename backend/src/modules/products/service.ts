@@ -7,13 +7,18 @@ import { StockService } from '../stock/service.js';
 import { presentProducts, withUnits } from './presenter.js';
 import {
   freshDaysError,
+  movementCursorSchema,
   productCursorSchema,
   type CreateProductInput,
+  type CreateUnitInput,
   type ListProductsInput,
+  type MovementsQuery,
   type UpdateProductInput,
+  type UpdateUnitInput,
 } from './schema.js';
 
-export const MAX_ACTIVE_PRODUCTS = 5_000;
+const MAX_ACTIVE_PRODUCTS = 5_000;
+const MAX_ACTIVE_UNITS = 10;
 
 export class ProductService {
   constructor(
@@ -118,10 +123,136 @@ export class ProductService {
     return this.get(session, id);
   }
 
+  async archive(session: Session, id: string) {
+    await inTransaction(this.prisma, async (tx) => {
+      const product = await lockProduct(tx, session.warungId, id);
+      if (product.archivedAt) return;
+      if (!product.stockQty.isZero()) throw new AppError('PRODUCT_HAS_STOCK', 409);
+      const counting = await tx.stockOpnameItem.count({ where: { productId: id, opname: { status: 'DRAFT' } } });
+      if (counting > 0) throw new AppError('PRODUCT_IN_OPNAME', 409);
+      await tx.product.update({ where: { id }, data: { archivedAt: new Date() } });
+    });
+    return this.get(session, id);
+  }
+
+  async restore(session: Session, id: string) {
+    await inTransaction(this.prisma, async (tx) => {
+      const product = await lockProduct(tx, session.warungId, id);
+      if (!product.archivedAt) return;
+      await assertRoomForProduct(tx, session.warungId);
+      await tx.product.update({ where: { id }, data: { archivedAt: null } });
+    });
+    return this.get(session, id);
+  }
+
+  async addUnit(session: Session, productId: string, input: CreateUnitInput) {
+    const { warungId, userId } = session;
+    try {
+      await inTransaction(this.prisma, async (tx) => {
+        await lockProduct(tx, warungId, productId);
+        await assertRoomForUnit(tx, productId);
+        const unit = await tx.productUnit.create({ data: { ...input, warungId, productId } });
+        await tx.priceHistory.create({ data: { productUnitId: unit.id, newPrice: unit.sellPrice, changedById: userId } });
+        await touch(tx, productId);
+      });
+    } catch (error) {
+      await this.rethrowUnitConflict(warungId, input.barcode, error);
+    }
+    return this.get(session, productId);
+  }
+
+  async updateUnit(session: Session, productId: string, unitId: string, { archived, ...input }: UpdateUnitInput) {
+    const { warungId, userId } = session;
+    try {
+      await inTransaction(this.prisma, async (tx) => {
+        await lockProduct(tx, warungId, productId);
+        const unit = await tx.productUnit.findFirst({ where: { id: unitId, productId } });
+        if (!unit) throw notFound();
+
+        const factorChanged = input.factor !== undefined && !input.factor.eq(unit.factor);
+        if (unit.isBase && (factorChanged || archived)) throw new AppError('BASE_UNIT_LOCKED', 409);
+        if (factorChanged && (await tx.stockTransactionItem.count({ where: { productUnitId: unitId } })) > 0) {
+          throw new AppError('UNIT_IN_USE', 409);
+        }
+
+        let archivedAt = unit.archivedAt;
+        if (archived === true) archivedAt ??= new Date();
+        if (archived === false && archivedAt) {
+          await assertRoomForUnit(tx, productId);
+          archivedAt = null;
+        }
+
+        await tx.productUnit.update({ where: { id: unitId }, data: { ...input, archivedAt } });
+        if (input.sellPrice !== undefined && input.sellPrice !== unit.sellPrice) {
+          await tx.priceHistory.create({
+            data: { productUnitId: unitId, oldPrice: unit.sellPrice, newPrice: input.sellPrice, changedById: userId },
+          });
+        }
+        await touch(tx, productId);
+      });
+    } catch (error) {
+      await this.rethrowUnitConflict(warungId, input.barcode ?? null, error, unitId);
+    }
+    return this.get(session, productId);
+  }
+
+  /** Satu baris per item transaksi: movement per batch dijumlahkan. */
+  async movements(session: Session, id: string, { cursor, limit }: MovementsQuery) {
+    const product = await this.prisma.product.findFirst({ where: { id, warungId: session.warungId }, select: { id: true } });
+    if (!product) throw notFound();
+
+    const before = cursor ? decodeCursor(movementCursorSchema, cursor).id : null;
+    const groups = await this.prisma.stockMovement.groupBy({
+      by: ['itemId', 'isReversal'],
+      where: { productId: id },
+      _sum: { qtyChange: true },
+      _max: { id: true },
+      ...(before === null ? {} : { having: { id: { _max: { lt: before } } } }),
+      orderBy: { _max: { id: 'desc' } },
+      take: limit + 1,
+    });
+    const page = groups.slice(0, limit);
+    const lastIds = page.flatMap((group) => group._max.id ?? []);
+    const details = await this.prisma.stockMovement.findMany({
+      where: { id: { in: lastIds } },
+      include: { item: { include: { transaction: { include: { createdBy: { select: { name: true } } } } } } },
+    });
+    const byId = new Map(details.map((movement) => [movement.id, movement]));
+
+    return {
+      data: page.flatMap((group) => {
+        const movement = byId.get(group._max.id ?? 0n);
+        if (!movement) return [];
+        const { transaction } = movement.item;
+        return {
+          transactionId: transaction.id,
+          type: transaction.type,
+          isReversal: group.isReversal,
+          occurredAt: transaction.occurredAt.toISOString(),
+          qtyChange: group._sum.qtyChange?.toFixed(3) ?? '0.000',
+          balanceAfter: movement.balanceAfter.toFixed(3),
+          createdByName: transaction.createdBy.name,
+        };
+      }),
+      meta: { nextCursor: groups.length > limit ? encodeCursor({ id: String(lastIds.at(-1)) }) : null },
+    };
+  }
+
+  private async rethrowUnitConflict(
+    warungId: string,
+    barcode: string | null,
+    error: unknown,
+    exceptUnitId?: string,
+  ): Promise<never> {
+    if (!isUniqueViolation(error)) throw error;
+    await this.throwConflict(warungId, { barcodes: [barcode], exceptUnitId });
+    throw new AppError('DUPLICATE_NAME', 409);
+  }
+
   /** Setelah bentrok kolom unik: cari pemiliknya supaya aplikasi bisa menawarkan "Buka" atau "Aktifkan lagi". */
   private async throwConflict(
     warungId: string,
-    { name, exceptProductId, barcodes = [] }: { name?: string; exceptProductId?: string; barcodes?: (string | null)[] },
+    { name, exceptProductId, barcodes = [], exceptUnitId }: ConflictQuery,
   ): Promise<void> {
     if (name !== undefined) {
       const product = await this.prisma.product.findFirst({ where: { warungId, name, id: { not: exceptProductId } } });
@@ -130,7 +261,7 @@ export class ProductService {
     const wanted = barcodes.filter((barcode) => barcode !== null);
     if (wanted.length === 0) return;
     const unit = await this.prisma.productUnit.findFirst({
-      where: { warungId, barcode: { in: wanted } },
+      where: { warungId, barcode: { in: wanted }, id: { not: exceptUnitId } },
       include: { product: true },
     });
     if (unit) throw new AppError('DUPLICATE_BARCODE', 409, owner(unit.product));
@@ -141,6 +272,13 @@ export class ProductService {
   }
 }
 
+interface ConflictQuery {
+  name?: string;
+  exceptProductId?: string;
+  barcodes?: (string | null)[];
+  exceptUnitId?: string;
+}
+
 const owner = (product: { id: string; name: string; archivedAt: Date | null }) => ({
   productId: product.id,
   productName: product.name,
@@ -148,16 +286,26 @@ const owner = (product: { id: string; name: string; archivedAt: Date | null }) =
 });
 
 /** Mengunci barang supaya perubahan bersamaan bergantian. Milik warung lain dianggap tidak ada. */
-export async function lockProduct(tx: Tx, warungId: string, id: string) {
+async function lockProduct(tx: Tx, warungId: string, id: string) {
   await tx.$queryRaw`SELECT id FROM Product WHERE id = ${id} AND warungId = ${warungId} FOR UPDATE`;
   const product = await tx.product.findFirst({ where: { id, warungId } });
   if (!product) throw notFound();
   return product;
 }
 
-export async function assertRoomForProduct(tx: Tx, warungId: string): Promise<void> {
+async function assertRoomForProduct(tx: Tx, warungId: string): Promise<void> {
   const active = await tx.product.count({ where: { warungId, archivedAt: null } });
   if (active >= MAX_ACTIVE_PRODUCTS) throw invalidFields({ body: 'Maksimal 5.000 barang aktif' });
+}
+
+async function assertRoomForUnit(tx: Tx, productId: string): Promise<void> {
+  const active = await tx.productUnit.count({ where: { productId, archivedAt: null } });
+  if (active >= MAX_ACTIVE_UNITS) throw invalidFields({ body: 'Maksimal 10 satuan per barang' });
+}
+
+/** Perubahan satuan juga memperbarui barangnya, supaya sinkronisasi ke HP menangkapnya. */
+async function touch(tx: Tx, productId: string): Promise<void> {
+  await tx.product.update({ where: { id: productId }, data: { updatedAt: new Date() } });
 }
 
 async function assertCategory(tx: Tx, warungId: string, categoryId: string | null | undefined): Promise<void> {
