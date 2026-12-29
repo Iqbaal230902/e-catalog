@@ -1,6 +1,9 @@
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
-import { buildApp, call, prisma } from './support/app.js';
+import { createApp } from '../src/app.js';
+import { createLogger } from '../src/lib/logger.js';
+import { createPrisma } from '../src/lib/prisma.js';
+import { buildApp, call, config, prisma } from './support/app.js';
 
 const app = buildApp();
 afterAll(() => prisma.$disconnect());
@@ -46,5 +49,14 @@ describe('bentuk error', () => {
   it('JSON rusak menjadi VALIDATION_ERROR', async () => {
     const res = await call(app, 'post', '/tidak-ada').set('Content-Type', 'application/json').send('{"rusak"').expect(400);
     expect(res.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+});
+
+describe('database mati', () => {
+  it('membalas SERVICE_UNAVAILABLE', async () => {
+    const down = createPrisma('mysql://a:b@127.0.0.1:1/x?acquireTimeout=300');
+    const broken = createApp({ prisma: down, logger: createLogger('silent'), config });
+    const res = await call(broken, 'post', '/auth/login').send({ phone: '081234567890', pin: '482913' }).expect(503);
+    expect(res.body).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
   });
 });

@@ -4,9 +4,14 @@ import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 
 export type Tx = Prisma.TransactionClient;
 
+/** Batas menunggu koneksi. Bawaan driver jauh lebih lama daripada kesabaran HP (5 detik). */
+const ACQUIRE_TIMEOUT_MS = 4_000;
+
 export function createPrisma(databaseUrl: string): PrismaClient {
+  const url = new URL(databaseUrl);
+  if (!url.searchParams.has('acquireTimeout')) url.searchParams.set('acquireTimeout', String(ACQUIRE_TIMEOUT_MS));
   return new PrismaClient({
-    adapter: new PrismaMariaDb(databaseUrl),
+    adapter: new PrismaMariaDb(url.toString()),
     // Pesan error tanpa isi query, supaya nomor HP dan data pelanggan tidak masuk log.
     errorFormat: 'minimal',
   });
@@ -32,6 +37,16 @@ export async function inTransaction<T>(prisma: PrismaClient, fn: (tx: Tx) => Pro
 
 function hasPrismaCode(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+}
+
+// Database tidak terjangkau, koneksi habis, atau transaksi tidak kebagian giliran.
+const UNAVAILABLE_CODES = new Set(['P1000', 'P1001', 'P1002', 'P1008', 'P1017', 'P2024', 'P2028']);
+
+export function isDatabaseUnavailable(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientInitializationError) return true;
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError)) return false;
+  // Driver mariadb melaporkan kegagalan mengambil koneksi sebagai error umum bernomor 45028.
+  return UNAVAILABLE_CODES.has(error.code) || (error.code === 'P2039' && error.message.includes('45028'));
 }
 
 /** Bentrok dengan kolom unik. */
