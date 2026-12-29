@@ -40,6 +40,9 @@ String formatQty(Decimal value) {
   return '$sign${[whole, ...parts.skip(1)].join(',')}';
 }
 
+/// Untuk isi awal kolom: tanpa titik ribuan, karena titik dibaca sebagai desimal.
+String editableQty(Decimal value) => value.toString().replaceAll('.', ',');
+
 /// Menerima koma dan titik. `null` jika bukan angka.
 Decimal? parseQty(String input) =>
     Decimal.tryParse(input.trim().replaceAll(',', '.'));
@@ -61,8 +64,12 @@ int daysBetween(DateTime from, DateTime to) => DateTime.utc(
 String formatDay(DateTime date) => switch (daysBetween(date, DateTime.now())) {
   0 => 'Hari ini',
   1 => 'Kemarin',
-  _ => '${date.day} ${_months[date.month - 1]} ${date.year}',
+  _ => formatDate(date),
 };
+
+/// `24 Des 2026`
+String formatDate(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]} ${date.year}';
 
 /// `Hari ini 08.15`, `Kemarin 17.02`, atau `24 Des 2026`.
 String formatWhen(DateTime time) => daysBetween(time, DateTime.now()) <= 1

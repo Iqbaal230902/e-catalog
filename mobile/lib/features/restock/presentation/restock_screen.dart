@@ -1,7 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class RestockScreen extends ConsumerStatefulWidget {
@@ -17,13 +17,14 @@ class _RestockScreenState extends ConsumerState<RestockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final products = ref.watch(productsProvider);
+    final products = ref.watch(sampleProductsProvider);
     final groups = {
       S.stockOut: products.where((p) => p.status == StockStatus.out),
       S.stockLow: products.where((p) => p.status == StockStatus.low),
       S.groupRunsOut: products.where((p) => p.runsOutSoon),
     };
     return AppPage(
+      isSample: true,
       title: S.restockTitle,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,

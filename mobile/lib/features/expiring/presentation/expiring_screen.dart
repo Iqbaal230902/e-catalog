@@ -1,6 +1,6 @@
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class ExpiringScreen extends ConsumerWidget {
@@ -15,7 +15,7 @@ class ExpiringScreen extends ConsumerWidget {
       S.groupTomorrow: [],
       S.groupSoon: [],
     };
-    for (final product in ref.watch(productsProvider)) {
+    for (final product in ref.watch(sampleProductsProvider)) {
       if (!product.needsSelling) continue;
       final group = switch (product.expiresInDays!) {
         < 0 => S.groupExpired,
@@ -26,6 +26,7 @@ class ExpiringScreen extends ConsumerWidget {
       groups[group]!.add(product);
     }
     return AppPage(
+      isSample: true,
       title: S.expiringTitle,
       children: [
         for (final MapEntry(key: title, value: products) in groups.entries)
@@ -58,7 +59,7 @@ class _ExpiringCard extends StatelessWidget {
             value: S.remaining(stockText(product)),
             isStrong: true,
           ),
-          Muted(S.receivedAgo(product.receivedDaysAgo)),
+          Muted(S.receivedAgo(product.receivedDaysAgo!)),
           const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: AppSpace.sm,

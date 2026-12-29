@@ -1,5 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Pemindai opsional: HP tanpa kamera tetap bisa memasang aplikasi. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Token dan data warung tidak ikut backup Android. -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
         android:label="StokWarung"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

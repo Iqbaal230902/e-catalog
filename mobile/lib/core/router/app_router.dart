@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,6 +6,7 @@ import '../../features/auth/data/session.dart';
 import '../../features/auth/presentation/change_pin_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
+import '../../features/auth/presentation/update_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/debts/presentation/customer_screen.dart';
 import '../../features/debts/presentation/debts_screen.dart';
@@ -30,17 +32,20 @@ import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/suppliers_screen.dart';
 import '../../features/staff/presentation/staff_screen.dart';
 import '../../features/waste/presentation/waste_screen.dart';
+import '../network/api_client.dart';
 import 'app_shell.dart';
 import 'routes.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref
+    ..onDispose(refresh.dispose)
+    ..listen(sessionProvider, (_, _) => refresh.value++)
+    ..listen(appOutdatedProvider, (_, _) => refresh.value++);
   final router = GoRouter(
-    // Sementara langsung ke Beranda. Pengalihan ke /welcome ditambahkan bersama F01.
     initialLocation: Routes.home,
-    redirect: (context, state) =>
-        Routes.isOwnerOnly(state.uri.path) && !ref.read(isOwnerProvider)
-        ? Routes.home
-        : null,
+    refreshListenable: refresh,
+    redirect: (context, state) => _redirect(ref, state.uri.path),
     routes: [
       // Urutan cabang harus sama dengan AppShell.
       StatefulShellRoute.indexedStack(
@@ -81,6 +86,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
+        path: Routes.update,
+        builder: (context, state) => const UpdateScreen(),
+      ),
+      GoRoute(
         path: Routes.welcome,
         builder: (context, state) => const WelcomeScreen(),
       ),
@@ -98,7 +107,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.newProduct,
-        builder: (context, state) => const ProductFormScreen(),
+        builder: (context, state) =>
+            ProductFormScreen(barcode: state.uri.queryParameters['barcode']),
       ),
       GoRoute(
         path: Routes.scan,
@@ -191,3 +201,31 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Menentukan layar yang boleh dibuka sesuai sesi dan peran.
+String? _redirect(Ref ref, String path) {
+  if (ref.read(appOutdatedProvider)) {
+    return path == Routes.update ? null : Routes.update;
+  }
+  // Bukan accountProvider: provider turunan belum tentu sudah diperbarui saat
+  // router diberi tahu bahwa sesi berubah.
+  final SessionState(:account, :endedBy) = ref.read(sessionProvider);
+  final isPublic = const {
+    Routes.welcome,
+    Routes.login,
+    Routes.register,
+  }.contains(path);
+  if (account == null) {
+    if (isPublic) return null;
+    // Sesi yang diakhiri server langsung ke layar masuk, lengkap dengan alasannya.
+    return endedBy == null ? Routes.welcome : Routes.login;
+  }
+  if (account.mustChangePin) {
+    return path == Routes.changePin ? null : Routes.changePin;
+  }
+  if (isPublic || path == Routes.update) return Routes.home;
+  if (account.role != Role.owner && Routes.isOwnerOnly(path)) {
+    return Routes.home;
+  }
+  return null;
+}

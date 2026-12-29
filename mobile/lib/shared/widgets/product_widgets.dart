@@ -15,22 +15,40 @@ class ProductAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = product.isFresh ? Tone.good : Tone.warning;
+    final url = product.imageUrl;
+    final letter = _letter(context);
+    if (url == null) return ExcludeSemantics(child: letter);
     return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: AppSize.minTouch,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tone.background(context),
-            borderRadius: BorderRadius.circular(AppRadius.button),
-          ),
-          child: Center(
-            child: Text(
-              product.name.characters.first,
-              textScaler: TextScaler.noScaling,
-              style: context.text.titleLarge?.copyWith(
-                color: tone.foreground(context),
-              ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.button),
+        child: Image.network(
+          url,
+          width: AppSize.minTouch,
+          height: AppSize.minTouch,
+          cacheWidth: 144,
+          fit: BoxFit.cover,
+          frameBuilder: (_, child, frame, _) => frame == null ? letter : child,
+          errorBuilder: (_, _, _) => letter,
+        ),
+      ),
+    );
+  }
+
+  Widget _letter(BuildContext context) {
+    final tone = product.isFresh ? Tone.good : Tone.warning;
+    return SizedBox.square(
+      dimension: AppSize.minTouch,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tone.background(context),
+          borderRadius: BorderRadius.circular(AppRadius.button),
+        ),
+        child: Center(
+          child: Text(
+            product.name.characters.first.toUpperCase(),
+            textScaler: TextScaler.noScaling,
+            style: context.text.titleLarge?.copyWith(
+              color: tone.foreground(context),
             ),
           ),
         ),

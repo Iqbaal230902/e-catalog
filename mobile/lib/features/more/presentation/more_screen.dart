@@ -54,21 +54,21 @@ class MoreScreen extends ConsumerWidget {
               minTileHeight: AppSize.primaryButton,
               leading: Icon(Icons.logout, color: context.colors.error),
               title: const Text(S.logout),
-              onTap: () => context.go(Routes.welcome),
+              onTap: () => _logout(context, ref),
             ),
           ],
         ),
-        const SectionTitle(S.sampleData),
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: SwitchListTile(
-            title: const Text(S.viewAsStaff),
-            subtitle: const Muted(S.viewAsStaffHint),
-            value: !isOwner,
-            onChanged: (_) => ref.read(roleProvider.notifier).toggle(),
-          ),
-        ),
       ],
     );
+  }
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final sure = await confirm(
+      context,
+      title: S.logoutTitle,
+      message: S.logoutConfirm,
+      action: S.logout,
+    );
+    if (sure) await ref.read(sessionProvider.notifier).logout();
   }
 }

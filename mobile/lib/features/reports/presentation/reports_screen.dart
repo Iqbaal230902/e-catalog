@@ -31,6 +31,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     ]..sort((a, b) => b.value.compareTo(a.value));
 
     return AppPage(
+      isSample: true,
       title: S.reportsTitle,
       children: [
         ChoiceChips(

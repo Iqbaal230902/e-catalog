@@ -1,5 +1,6 @@
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
+import '../../products/data/products_provider.dart';
 import '../data/home_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -14,15 +15,27 @@ class HomeScreen extends ConsumerWidget {
       children: [
         Muted(formatLongDate(DateTime.now())),
         const SizedBox(height: AppSpace.sm),
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: StatusLabel(
-            icon: Icons.science_outlined,
-            text: S.sampleData,
-            tone: Tone.warning,
+        if (isOwner &&
+            ref.watch(syncProvider).hasData &&
+            ref.watch(productsProvider).isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(S.firstProducts, style: context.text.titleMedium),
+                  const SizedBox(height: AppSpace.md),
+                  PrimaryButton(
+                    label: S.addFirstProduct,
+                    icon: Icons.add,
+                    onPressed: () => context.push(Routes.newProduct),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(height: AppSpace.md),
+        const SampleNotice(),
         _SalesCard(home: home, isOwner: isOwner),
         if (home.pending > 0) ...[
           const SizedBox(height: AppSpace.md),

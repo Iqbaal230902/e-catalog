@@ -15,6 +15,7 @@ class AppPage extends StatelessWidget {
     this.actions,
     this.bottom,
     this.fab,
+    this.isSample = false,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class AppPage extends StatelessWidget {
   final List<Widget>? actions;
   final Widget? bottom;
   final Widget? fab;
+
+  /// Layar ini belum tersambung ke server dan memakai data contoh.
+  final bool isSample;
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +41,20 @@ class AppPage extends StatelessWidget {
           AppSpace.screen,
           fab == null ? AppSpace.xl : 96,
         ),
-        children: children,
+        children: [if (isSample) const SampleNotice(), ...children],
       ),
     );
   }
+}
+
+class SampleNotice extends StatelessWidget {
+  const SampleNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(bottom: AppSpace.md),
+    child: Notice(text: S.sampleNotice, icon: Icons.science_outlined),
+  );
 }
 
 /// Panel yang menempel di bawah layar, tetap di atas keyboard.
@@ -328,9 +342,12 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.isBusy = false,
     super.key,
   });
 
+  /// Proses tampil di dalam tombol, dan tombol tidak bisa ditekan lagi.
+  final bool isBusy;
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
@@ -339,8 +356,15 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
     child: FilledButton.icon(
-      onPressed: onPressed,
-      icon: icon == null ? null : Icon(icon),
+      onPressed: isBusy ? null : onPressed,
+      icon: isBusy
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : icon == null
+          ? null
+          : Icon(icon),
       label: Text(label, textAlign: TextAlign.center),
     ),
   );
@@ -360,20 +384,62 @@ void showSaved(BuildContext context, String message) {
     );
 }
 
+/// Satu kalimat dan, jika ada, satu tombol tindakan.
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.message, {super.key});
+  const EmptyState(this.message, {this.action, this.onAction, super.key});
 
   final String message;
+  final String? action;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: AppSpace.xl * 2),
-    child: Text(
-      message,
-      textAlign: TextAlign.center,
-      style: context.text.bodyMedium?.copyWith(
-        color: context.colors.onSurfaceVariant,
-      ),
+    child: Column(
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+        if (action != null) ...[
+          const SizedBox(height: AppSpace.lg),
+          FilledButton(onPressed: onAction, child: Text(action!)),
+        ],
+      ],
     ),
   );
 }
+
+void showMessage(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+
+/// `true` hanya jika pengguna menekan tombol tindakan.
+Future<bool> confirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String action,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text(S.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;

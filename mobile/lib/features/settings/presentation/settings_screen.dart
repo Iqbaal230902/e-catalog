@@ -20,6 +20,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return AppPage(
+      isSample: true,
       title: S.settingsTitle,
       bottom: PrimaryButton(
         label: S.save,

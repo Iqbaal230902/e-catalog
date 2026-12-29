@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/dummy/dummy_data.dart';
 import '../../../core/format/format.dart';
+import '../../../core/strings.dart';
 import '../../auth/data/session.dart';
 import '../../debts/data/customers_provider.dart';
 import '../../history/data/records_provider.dart';
 import '../../history/domain/record.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class HomeSummary {
@@ -41,12 +42,14 @@ class HomeSummary {
   final int? grossProfit;
 }
 
-final warungNameProvider = Provider<String>((ref) => dummyWarungName);
+final warungNameProvider = Provider<String>(
+  (ref) => ref.watch(accountProvider)?.warungName ?? S.appName,
+);
 
 final homeProvider = Provider<HomeSummary>((ref) {
   final now = DateTime.now();
   final records = ref.watch(recordsProvider).where((r) => !r.isVoided);
-  final products = ref.watch(productsProvider);
+  final products = ref.watch(sampleProductsProvider);
   final debts = ref.watch(customersProvider).where((c) => c.balance > 0);
 
   Iterable<Record> salesOn(int daysAgo) => records.where(

@@ -1,17 +1,49 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/data/session.dart';
+import '../../features/products/data/products_provider.dart';
 import '../strings.dart';
 import '../theme/app_dimens.dart';
 import 'record_sheet.dart';
 
 /// Kerangka dengan navigasi bawah. "Catat" di tengah membuka lembar, bukan halaman.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
   static const _recordIndex = 2;
+
+  late final AppLifecycleListener _lifecycle;
+
+  StatefulNavigationShell get shell => widget.shell;
+
+  /// Data disegarkan saat aplikasi dibuka dan setiap kembali dari latar belakang.
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    ref.read(sessionProvider.notifier).reload();
+    ref.read(syncProvider.notifier).run();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

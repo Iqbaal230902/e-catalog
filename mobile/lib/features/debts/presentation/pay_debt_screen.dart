@@ -33,6 +33,7 @@ class _PayDebtScreenState extends ConsumerState<PayDebtScreen> {
     final paid = parseRupiah(_amount.text) ?? 0;
     final left = customer.balance - paid;
     return AppPage(
+      isSample: true,
       title: S.recordDebtPayment,
       bottom: PrimaryButton(
         label: S.save,

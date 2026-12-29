@@ -22,6 +22,10 @@ class RupiahInputFormatter extends TextInputFormatter {
   }
 }
 
-final qtyInputFormatter = FilteringTextInputFormatter.allow(
-  RegExp(r'^\d{0,8}([.,]\d{0,3})?'),
-);
+TextInputFormatter decimalInputFormatter(int decimals) =>
+    TextInputFormatter.withFunction(
+      (oldValue, newValue) =>
+          RegExp('^\\d{0,8}([.,]\\d{0,$decimals})?\$').hasMatch(newValue.text)
+          ? newValue
+          : oldValue,
+    );

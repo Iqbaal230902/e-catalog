@@ -1,7 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class OpnameScreen extends ConsumerStatefulWidget {
@@ -24,17 +24,20 @@ class _OpnameScreenState extends ConsumerState<OpnameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(categoriesProvider);
+    final categories = ref.watch(sampleCategoriesProvider);
     final category = _category ?? categories.first;
-    final all = ref.watch(productsProvider);
+    final all = ref.watch(sampleProductsProvider);
     final changed = all
         .where((p) => (_diff(p) ?? Decimal.zero) != Decimal.zero)
         .toList();
     final value = changed.fold(
       0,
-      (sum, p) => sum + (_diff(p)!.toDouble() * (p.avgCost ?? 0)).round(),
+      (sum, p) =>
+          sum +
+          (_diff(p)! * (p.avgCost ?? Decimal.zero)).round().toBigInt().toInt(),
     );
     return AppPage(
+      isSample: true,
       title: S.opnameTitle,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -62,7 +65,7 @@ class _OpnameScreenState extends ConsumerState<OpnameScreen> {
           onSelected: (value) => setState(() => _category = value),
         ),
         const SizedBox(height: AppSpace.md),
-        for (final product in all.where((p) => p.category == category)) ...[
+        for (final product in all.where((p) => p.categoryId == category)) ...[
           AppCard(child: _content(product)),
           const SizedBox(height: AppSpace.md),
         ],

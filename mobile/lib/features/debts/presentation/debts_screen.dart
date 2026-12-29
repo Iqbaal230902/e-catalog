@@ -28,6 +28,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
                 : b.balance.compareTo(a.balance),
           );
     return AppPage(
+      isSample: true,
       title: S.debtsTitle,
       fab: FloatingActionButton.extended(
         onPressed: () => _addCustomer(context),

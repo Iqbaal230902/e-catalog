@@ -2,6 +2,64 @@
 abstract final class S {
   static const appName = 'StokWarung';
   static const sampleData = 'Data contoh';
+  static const sampleNotice =
+      'Data contoh. Layar ini belum tersambung, jadi belum menyimpan apa pun.';
+
+  // Error
+  static const loading = 'Memuat';
+  static const retry = 'Coba lagi';
+  static const offlineBar = 'Tanpa sinyal. Catatan tetap disimpan di HP.';
+  static const refreshFailed = 'Gagal memperbarui.';
+  static const needsSignal =
+      'Tidak ada sinyal. Sambungkan internet, lalu coba lagi.';
+  static const serverTrouble = 'Ada gangguan. Coba lagi sebentar lagi.';
+  static String reportCode(String id) => 'Kode laporan: $id';
+  static const checkInput = 'Periksa lagi isian yang ditandai.';
+  static const wrongCredentials = 'Nomor HP atau PIN salah';
+  static const wrongPin = 'PIN sekarang salah';
+  static const sessionExpired = 'Sesi Anda sudah berakhir. Silakan masuk lagi.';
+  static const accountInactive = 'Akun ini dinonaktifkan oleh pemilik warung.';
+  static const ownerOnly = 'Hanya pemilik yang bisa melakukan ini';
+  static const phoneTaken = 'Nomor ini sudah terdaftar. Silakan masuk.';
+  static const notFound = 'Data ini sudah tidak ada. Coba segarkan daftar.';
+  static String lockedFor(int minutes) =>
+      'Terlalu banyak salah PIN. Coba lagi dalam $minutes menit.';
+  static String tooManyRequests(int seconds) =>
+      'Terlalu sering mencoba. Tunggu $seconds detik.';
+  static const productHasStock =
+      'Stok masih ada. Habiskan atau catat Rusak/Susut dulu, baru arsipkan.';
+  static const productInOpname =
+      'Barang ini sedang dihitung di Stok Opname. Selesaikan dulu.';
+  static const unitInUse =
+      'Isi satuan yang sudah pernah dipakai tidak bisa diubah. '
+      'Arsipkan, lalu buat satuan baru.';
+  static const fileTooLarge = 'Foto terlalu besar. Pilih foto lain.';
+  static const fileUnsupported = 'Pakai foto JPEG, PNG, atau WebP.';
+  static const updateTitle = 'Perbarui aplikasi';
+  static const updateMessage =
+      'Versi ini sudah tidak didukung. Pasang versi terbaru untuk melanjutkan.';
+
+  // Validasi
+  static const errWarungName = 'Isi nama warung';
+  static const errName = 'Isi nama Anda';
+  static const errPhone = 'Nomor HP belum benar';
+  static const errPinLength = 'PIN harus 6 angka';
+  static const errPinWeak =
+      'PIN terlalu mudah ditebak. Hindari 123456 atau 111111';
+  static const errPinRepeat = 'PIN tidak sama';
+  static const errPinSame = 'PIN baru harus berbeda dari PIN lama';
+  static const errProductName = 'Isi nama barang';
+  static const errPrice = 'Isi harga jual';
+  static const errStock = 'Angka stok belum benar';
+  static const errCost = 'Isi total modal supaya laba bisa dihitung';
+  static const errUnitName = 'Isi nama satuan';
+  static const errUnitTaken = 'Nama satuan sudah dipakai';
+  static const errFactor = 'Isi harus lebih dari 0';
+  static const errBarcode = 'Barcode 4–32 huruf atau angka';
+  static const errCategoryName = 'Isi nama kategori';
+  static const nameTaken = 'Nama ini sudah dipakai';
+  static const productTaken = 'Barang ini sudah ada';
+  static String barcodeTaken(String name) => 'Barcode dipakai oleh $name';
 
   // Umum
   static const save = 'Simpan';
@@ -114,7 +172,26 @@ abstract final class S {
   static const averageCost = 'Modal rata-rata';
   static const stockHistory = 'Riwayat stok';
   static const archive = 'Arsipkan';
-  static const archiveBlocked = 'Stok barang harus 0 dulu';
+  static const archived = 'Diarsipkan';
+  static const archiveConfirm =
+      'Barang tidak tampil lagi di daftar. Riwayatnya tetap ada.';
+  static const restore = 'Aktifkan lagi';
+  static const open = 'Buka';
+  static const noProducts = 'Belum ada barang.';
+  static const addFirstProduct = 'Tambah barang';
+  static const firstProducts =
+      'Mulai dengan menambahkan 5 barang yang paling laku';
+  static String movementType(String type) => switch (type) {
+    'OPENING' => 'Stok awal',
+    'PURCHASE' => recordPurchase,
+    'SALE' => typeSale,
+    'WASTE' => recordWaste,
+    _ => 'Penyesuaian',
+  };
+  static String reversalOf(String type) => 'Batal: $type';
+  static String balanceIs(String qty) => 'sisa $qty';
+  static const noMovements = 'Belum ada riwayat stok.';
+  static String expiresOn(String date) => 'Jual sebelum $date';
 
   // Form Barang
   static const newProduct = 'Barang baru';
@@ -125,7 +202,7 @@ abstract final class S {
   static const productName = 'Nama barang';
   static const productNameHint = 'Cabai Rawit';
   static const countedIn = 'Dihitung dalam';
-  static const commonUnits = ['kg', 'ikat', 'buah', 'pcs', '+ lain'];
+  static const commonUnits = ['kg', 'ikat', 'buah', 'pcs'];
   static String pricePer(String unit) => 'Harga jual per $unit';
   static const stockNow = 'Stok sekarang';
   static const totalCost = 'Total modal';
@@ -135,10 +212,25 @@ abstract final class S {
       'Kategori, foto, barcode, satuan lain, batas menipis';
   static const category = 'Kategori';
   static const addPhoto = 'Tambah foto';
-  static const barcode = 'Barcode';
+  static const barcodeOptional = 'Barcode (boleh kosong)';
+  static const sellPrice = 'Harga jual';
+  static const cameraFailed =
+      'Foto tidak bisa diambil. Periksa izin kamera di pengaturan HP.';
   static const lowStockLimit = 'Beri tahu kalau stok tinggal';
   static const otherUnits = 'Satuan lain';
   static const addUnit = 'Tambah satuan';
+  static const editUnit = 'Ubah satuan';
+  static const archiveUnit = 'Arsipkan satuan';
+  static const unitName = 'Nama satuan';
+  static String unitContains(String base) => 'Isi berapa $base?';
+  static const otherUnitChip = '+ lain';
+  static const changePhoto = 'Ganti foto';
+  static const removePhoto = 'Hapus foto';
+  static const takePhoto = 'Ambil foto';
+  static const pickPhoto = 'Pilih dari galeri';
+  static const photoFailed = 'Barang tersimpan, tetapi foto gagal diunggah.';
+  static const discardTitle = 'Buang perubahan?';
+  static const discardMessage = 'Yang sudah Anda isi belum disimpan.';
   static String unitSentence(
     String unit,
     String factor,
@@ -150,8 +242,13 @@ abstract final class S {
 
   // Pemindai
   static const scanBarcode = 'Pindai barcode';
+  static const scanDenied =
+      'Kamera tidak bisa dipakai. Ketik angka barcode di bawah, '
+      'atau izinkan kamera di pengaturan HP.';
+  static const unknownBarcode = 'Barang belum terdaftar';
+  static const use = 'Pakai';
   static const scanHint = 'Arahkan kamera ke barcode barang.';
-  static const typeBarcode = 'Atau ketik angka barcode';
+  static const typeBarcode = 'Ketik angka barcode';
 
   // Jual
   static const oftenSold = 'Sering dijual';
@@ -333,8 +430,19 @@ abstract final class S {
   static const fix = 'Perbaiki';
 
   // Lainnya, karyawan, pengaturan
-  static const viewAsStaff = 'Lihat sebagai penjaga';
-  static const viewAsStaffHint = 'Hanya untuk mencoba tampilan';
+  static const logoutTitle = 'Keluar dari akun?';
+  static const logoutConfirm =
+      'Data warung di HP ini dihapus. Yang sudah tersimpan di server tetap aman.';
+  static const newCategory = 'Kategori baru';
+  static const editCategory = 'Ubah kategori';
+  static const categoryName = 'Nama kategori';
+  static const deleteCategoryTitle = 'Hapus kategori?';
+  static String deleteCategoryMessage(int count) => count == 0
+      ? 'Kategori ini tidak dipakai barang apa pun.'
+      : '$count barang di dalamnya menjadi tanpa kategori.';
+  static const noCategories = 'Belum ada kategori.';
+  static const mustChangePin =
+      'PIN Anda masih sementara. Buat PIN baru untuk melanjutkan.';
   static const help = 'Bantuan';
   static const staffTitle = 'Karyawan';
   static const addStaff = 'Tambah karyawan';

@@ -9,8 +9,19 @@ import '../../features/products/domain/product.dart';
 
 Decimal _d(String value) => Decimal.parse(value);
 
+DateTime _dayFromNow(int days) {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day + days);
+}
+
 ProductUnit _unit(String name, String factor, int price, [String? barcode]) =>
-    ProductUnit(name: name, factor: _d(factor), price: price, barcode: barcode);
+    ProductUnit(
+      id: name,
+      name: name,
+      factor: _d(factor),
+      price: price,
+      barcode: barcode,
+    );
 
 Product _fresh(
   String id,
@@ -27,15 +38,15 @@ Product _fresh(
   id: id,
   name: name,
   isFresh: true,
-  category: category,
+  categoryId: category,
   units: units,
   stock: _d(stock),
   minStock: _d(min),
   dailySales: _d(daily),
-  avgCost: cost,
+  avgCost: Decimal.fromInt(cost),
   freshDays: freshDays,
   receivedDaysAgo: age,
-  expiresInDays: freshDays - age,
+  nearestExpiry: _dayFromNow(freshDays - age),
 );
 
 Product _packaged(
@@ -53,14 +64,14 @@ Product _packaged(
   id: id,
   name: name,
   isFresh: false,
-  category: category,
+  categoryId: category,
   units: units,
   stock: _d(stock),
   minStock: _d(min),
   dailySales: _d(daily),
-  avgCost: cost,
+  avgCost: Decimal.fromInt(cost),
   receivedDaysAgo: age,
-  expiresInDays: expires,
+  nearestExpiry: expires == null ? null : _dayFromNow(expires),
 );
 
 const dummyCategories = [

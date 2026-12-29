@@ -1,5 +1,5 @@
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class PricesScreen extends ConsumerStatefulWidget {
@@ -32,10 +32,11 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
   @override
   Widget build(BuildContext context) {
     final products = ref
-        .watch(productsProvider)
+        .watch(sampleProductsProvider)
         .where((p) => _filter == S.all || p.isFresh)
         .toList();
     return AppPage(
+      isSample: true,
       title: S.pricesTitle,
       bottom: PrimaryButton(
         label: S.saveChanges(_changes.length),
@@ -62,7 +63,7 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
   }
 
   Widget _content(Product product) {
-    final cost = product.avgCost ?? 0;
+    final cost = product.costRupiah ?? 0;
     final base =
         _changes[(product.id, product.base.name)] ?? product.base.price;
     return Column(

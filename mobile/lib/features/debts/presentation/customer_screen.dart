@@ -21,6 +21,7 @@ class CustomerScreen extends ConsumerWidget {
     final warung = ref.watch(warungNameProvider);
     final about = [?customer.note, ?customer.phone].join(' · ');
     return AppPage(
+      isSample: true,
       title: customer.name,
       actions: [
         if (ref.watch(isOwnerProvider))

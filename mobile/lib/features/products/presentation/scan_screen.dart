@@ -1,8 +1,25 @@
+import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../../../shared/ui.dart';
 
-/// Bingkai pemindai. Kamera sungguhan (mobile_scanner) menyusul bersama F02.
-class ScanScreen extends StatelessWidget {
+/// Mengembalikan barcode yang terbaca atau diketik.
+class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
+
+  @override
+  State<ScanScreen> createState() => _ScanScreenState();
+}
+
+class _ScanScreenState extends State<ScanScreen> {
+  String _typed = '';
+  bool _isDone = false;
+
+  /// Kamera bisa membaca barcode yang sama berkali-kali sebelum layar tertutup.
+  void _finish(String code) {
+    if (_isDone || code.isEmpty) return;
+    _isDone = true;
+    context.pop(code);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,26 +28,17 @@ class ScanScreen extends StatelessWidget {
       children: [
         AspectRatio(
           aspectRatio: 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.colors.onSurface,
-              borderRadius: BorderRadius.circular(AppRadius.card),
-            ),
-            child: Center(
-              child: FractionallySizedBox(
-                widthFactor: 0.75,
-                heightFactor: 0.4,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: context.colors.surface, width: 3),
-                    borderRadius: BorderRadius.circular(AppRadius.button),
-                  ),
-                  child: Center(
-                    child: Icon(
-                      Icons.qr_code_scanner,
-                      size: 48,
-                      color: context.colors.surface,
-                    ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            child: MobileScanner(
+              onDetect: (capture) =>
+                  _finish(capture.barcodes.firstOrNull?.rawValue?.trim() ?? ''),
+              errorBuilder: (context, _) => ColoredBox(
+                color: context.colors.outline,
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpace.lg),
+                    child: Text(S.scanDenied, textAlign: TextAlign.center),
                   ),
                 ),
               ),
@@ -40,7 +48,15 @@ class ScanScreen extends StatelessWidget {
         const SizedBox(height: AppSpace.lg),
         const Muted(S.scanHint, textAlign: TextAlign.center),
         const SizedBox(height: AppSpace.lg),
-        const LabeledField(label: S.typeBarcode),
+        LabeledField(
+          label: S.typeBarcode,
+          maxLength: 32,
+          onChanged: (value) => setState(() => _typed = value.trim()),
+        ),
+        PrimaryButton(
+          label: S.use,
+          onPressed: _typed.isEmpty ? null : () => _finish(_typed),
+        ),
       ],
     );
   }

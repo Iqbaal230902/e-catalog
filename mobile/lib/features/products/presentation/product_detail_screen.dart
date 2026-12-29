@@ -1,23 +1,64 @@
+import 'package:decimal/decimal.dart';
+
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
-import '../../history/data/records_provider.dart';
-import '../../history/presentation/record_widgets.dart';
 import '../data/products_provider.dart';
+import '../data/products_repository.dart';
 import '../domain/product.dart';
 
-class ProductDetailScreen extends ConsumerWidget {
+class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({required this.id, super.key});
 
   final String id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
+}
+
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
+  bool _isBusy = false;
+
+  String get id => widget.id;
+
+  Future<void> _run(Future<void> Function() action, String success) async {
+    setState(() => _isBusy = true);
+    try {
+      await action();
+      if (mounted) showMessage(context, success);
+    } on ApiException catch (error) {
+      if (mounted) showMessage(context, errorText(error));
+    } finally {
+      if (mounted) setState(() => _isBusy = false);
+    }
+  }
+
+  Future<void> _archive(Product product) async {
+    final sure = await confirm(
+      context,
+      title: '${S.archive} ${product.name}?',
+      message: S.archiveConfirm,
+      action: S.archive,
+    );
+    if (!sure) return;
+    await _run(
+      () => ref.read(productsRepositoryProvider).archive(id),
+      S.archived,
+    );
+  }
+
+  Future<void> _restore() =>
+      _run(() => ref.read(productsRepositoryProvider).restore(id), S.saved);
+
+  @override
+  Widget build(BuildContext context) {
     final product = ref.watch(productProvider(id));
     if (product == null) {
       return const AppPage(title: '', children: [EmptyState(S.noProductFound)]);
     }
     final isOwner = ref.watch(isOwnerProvider);
-    final cost = product.avgCost;
+    final cost = product.costRupiah;
+    final expiry = product.nearestExpiry;
     final status = productStatus(product);
     return AppPage(
       title: product.name,
@@ -30,8 +71,10 @@ class ProductDetailScreen extends ConsumerWidget {
                 child: const Text(S.edit),
               ),
               PopupMenuItem(
-                onTap: () => showSaved(context, S.archiveBlocked),
-                child: const Text(S.archive),
+                enabled: !_isBusy,
+                onTap: () =>
+                    product.isArchived ? _restore() : _archive(product),
+                child: Text(product.isArchived ? S.restore : S.archive),
               ),
             ],
           ),
@@ -49,8 +92,15 @@ class ProductDetailScreen extends ConsumerWidget {
                 runSpacing: AppSpace.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  if (product.isArchived)
+                    const StatusLabel(
+                      icon: Icons.inventory_2_outlined,
+                      text: S.archived,
+                      tone: Tone.warning,
+                    ),
                   ?status,
-                  Muted(S.receivedAgo(product.receivedDaysAgo)),
+                  if (expiry != null && product.stock > Decimal.zero)
+                    Muted(S.expiresOn(formatDate(expiry))),
                 ],
               ),
             ],
@@ -89,8 +139,12 @@ class ProductDetailScreen extends ConsumerWidget {
         const SectionTitle(S.unitsAndPrices),
         AppCard.rows(
           rows: [
-            for (final unit in product.units)
-              _UnitRow(unit: unit, base: product.base, cost: cost),
+            for (final unit in product.activeUnits)
+              _UnitRow(
+                unit: unit,
+                base: product.base,
+                cost: product.unitCost(unit),
+              ),
           ],
         ),
         if (cost != null) ...[
@@ -104,14 +158,7 @@ class ProductDetailScreen extends ConsumerWidget {
         ],
         if (isOwner) ...[
           const SectionTitle(S.stockHistory),
-          AppCard.rows(
-            rows: [
-              for (final record in ref.watch(recordsProvider))
-                for (final item in record.items)
-                  if (item.name == product.name)
-                    RecordItemRow(record: record, item: item),
-            ],
-          ),
+          _Movements(product),
         ],
       ],
     );
@@ -151,9 +198,7 @@ class _UnitRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final unitCost = cost == null
-        ? null
-        : (unit.factor.toDouble() * cost!).round();
+    final unitCost = cost;
     return Padding(
       padding: const EdgeInsets.all(AppSpace.lg),
       child: Row(
@@ -163,7 +208,7 @@ class _UnitRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(unit.name, style: context.text.titleMedium),
-                if (!unit.isBase)
+                if (unit != base)
                   Muted(
                     S.unitEquals(unit.name, formatQty(unit.factor), base.name),
                   ),
@@ -173,6 +218,64 @@ class _UnitRow extends StatelessWidget {
             ),
           ),
           Text(formatRupiah(unit.price), style: context.text.titleMedium),
+        ],
+      ),
+    );
+  }
+}
+
+/// Riwayat stok hanya ada di server, jadi butuh sinyal.
+class _Movements extends ConsumerWidget {
+  const _Movements(this.product);
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = movementsProvider(product.id);
+    return switch (ref.watch(provider)) {
+      AsyncData(value: final rows) when rows.isEmpty => const Muted(
+        S.noMovements,
+      ),
+      AsyncData(value: final rows) => AppCard.rows(
+        rows: [for (final row in rows) _MovementRow(row, product.base.name)],
+      ),
+      AsyncError(:final error) => ErrorState(
+        error: error is ApiException
+            ? error
+            : const ApiException('INTERNAL_ERROR'),
+        onRetry: () => ref.invalidate(provider),
+      ),
+      _ => const LinearProgressIndicator(),
+    };
+  }
+}
+
+class _MovementRow extends StatelessWidget {
+  const _MovementRow(this.movement, this.unit);
+
+  final StockMovement movement;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final isIn = movement.change > Decimal.zero;
+    final label = S.movementType(movement.type);
+    return Padding(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ValueRow(
+            label: movement.isReversal ? S.reversalOf(label) : label,
+            value: '${isIn ? '+' : ''}${formatQty(movement.change)} $unit',
+            isStrong: true,
+            color: isIn ? context.colors.primary : null,
+          ),
+          Muted(
+            '${formatWhen(movement.at)} · ${movement.by} · '
+            '${S.balanceIs(formatQty(movement.balance))}',
+          ),
         ],
       ),
     );

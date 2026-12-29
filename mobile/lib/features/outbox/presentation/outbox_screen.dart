@@ -9,6 +9,7 @@ class OutboxScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(recordsProvider).where((r) => r.isPending);
     return AppPage(
+      isSample: true,
       title: S.outboxTitle,
       children: [
         const Notice(text: S.offlineNote, icon: Icons.cloud_off_outlined),

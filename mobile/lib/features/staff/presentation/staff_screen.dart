@@ -7,6 +7,7 @@ class StaffScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AppPage(
+      isSample: true,
       title: S.staffTitle,
       fab: FloatingActionButton.extended(
         onPressed: () => showSaved(context, S.addStaff),

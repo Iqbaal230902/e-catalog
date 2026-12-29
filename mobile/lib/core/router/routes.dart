@@ -4,6 +4,7 @@ abstract final class Routes {
   static const login = '/login';
   static const register = '/register';
   static const changePin = '/change-pin';
+  static const update = '/update';
 
   static const home = '/home';
   static const products = '/products';
@@ -11,6 +12,8 @@ abstract final class Routes {
   static const more = '/more';
 
   static const newProduct = '/products/new';
+  static String newProductWith(String barcode) =>
+      '$newProduct?barcode=${Uri.encodeQueryComponent(barcode)}';
   static String product(String id) => '/products/$id';
   static String editProduct(String id) => '/products/$id/edit';
   static const scan = '/scan';

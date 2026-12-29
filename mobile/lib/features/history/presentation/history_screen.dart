@@ -25,6 +25,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       groups.putIfAbsent(formatDay(record.at), () => []).add(record);
     }
     return AppPage(
+      isSample: true,
       title: S.navHistory,
       children: [
         ChoiceChips(

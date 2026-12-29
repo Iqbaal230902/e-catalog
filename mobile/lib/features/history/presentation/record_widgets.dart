@@ -105,38 +105,3 @@ class RecordTile extends StatelessWidget {
     );
   }
 }
-
-/// Satu barang di dalam catatan, dipakai riwayat stok di Detail Barang.
-class RecordItemRow extends StatelessWidget {
-  const RecordItemRow({required this.record, required this.item, super.key});
-
-  final Record record;
-  final RecordItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final isIn = record.type == RecordType.purchase;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpace.lg),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(record.type.label, style: context.text.titleMedium),
-                Muted('${formatWhen(record.at)} · ${record.by}'),
-              ],
-            ),
-          ),
-          Text(
-            '${isIn ? '+' : '−'}${formatQty(item.qty)} ${item.unit}',
-            style: context.text.titleMedium?.copyWith(
-              color: isIn ? context.colors.primary : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

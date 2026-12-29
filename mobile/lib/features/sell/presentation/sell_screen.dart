@@ -1,5 +1,5 @@
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 import '../data/cart.dart';
 import 'debt_sheet.dart';
@@ -20,6 +20,20 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     if (line != null) ref.read(cartProvider.notifier).add(line);
   }
 
+  Future<void> _scan() async {
+    final code = await context.push<String>(Routes.scan);
+    if (code == null || !mounted) return;
+    final product = ref
+        .read(sampleProductsProvider)
+        .where((p) => p.hasBarcode(code))
+        .firstOrNull;
+    if (product == null) {
+      showMessage(context, S.unknownBarcode);
+    } else {
+      ref.read(cartProvider.notifier).addOne(product);
+    }
+  }
+
   void _save(String message) {
     ref.read(cartProvider.notifier).clear();
     showSaved(context, message);
@@ -30,7 +44,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     final cart = ref.watch(cartProvider);
     final query = _query.toLowerCase().trim();
     final products = ref
-        .watch(productsProvider)
+        .watch(sampleProductsProvider)
         .where((p) => p.name.toLowerCase().contains(query))
         .toList();
     // Android 14+ membesarkan angka besar lebih sedikit daripada teks 14 sp,
@@ -42,7 +56,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         actions: [
           IconButton(
             tooltip: S.scanBarcode,
-            onPressed: () => context.push(Routes.scan),
+            onPressed: _scan,
             icon: const Icon(Icons.qr_code_scanner),
           ),
         ],
@@ -53,6 +67,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
             sliver: SliverList.list(
               children: [
+                const SampleNotice(),
                 SearchField(
                   hint: S.searchProduct,
                   onChanged: (value) => setState(() => _query = value),

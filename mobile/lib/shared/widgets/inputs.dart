@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/input_formatters.dart';
@@ -15,10 +16,13 @@ class LabeledField extends StatelessWidget {
     this.suffix,
     this.isMoney = false,
     this.isQty = false,
+    this.decimals = 3,
     this.isPin = false,
     this.keyboardType,
     this.onChanged,
     this.errorText,
+    this.maxLength,
+    this.trailing,
     super.key,
   }) : assert(controller == null || initialValue == null);
 
@@ -29,10 +33,15 @@ class LabeledField extends StatelessWidget {
   final String? suffix;
   final bool isMoney;
   final bool isQty;
+  final int decimals;
   final bool isPin;
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
   final String? errorText;
+  final int? maxLength;
+
+  /// Tombol di dalam kolom, misalnya pemindai.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +59,7 @@ class LabeledField extends StatelessWidget {
               initialValue: initialValue,
               onChanged: onChanged,
               obscureText: isPin,
-              maxLength: isPin ? 6 : null,
+              maxLength: isPin ? 6 : maxLength,
               keyboardType:
                   keyboardType ??
                   (isMoney || isPin
@@ -60,7 +69,8 @@ class LabeledField extends StatelessWidget {
                       : TextInputType.text),
               inputFormatters: [
                 if (isMoney) const RupiahInputFormatter(),
-                if (isQty) qtyInputFormatter,
+                if (isQty) decimalInputFormatter(decimals),
+                if (isPin) FilteringTextInputFormatter.digitsOnly,
               ],
               decoration: InputDecoration(
                 hintText: hint,
@@ -69,6 +79,7 @@ class LabeledField extends StatelessWidget {
                 counterText: '',
                 prefixText: isMoney ? S.moneyPrefix : null,
                 suffixText: suffix,
+                suffixIcon: trailing,
               ),
             ),
           ),

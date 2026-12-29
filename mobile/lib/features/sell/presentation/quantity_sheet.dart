@@ -62,7 +62,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
             for (final value in [2000, 5000, 10000, 20000])
               formatNumber(value): '$value',
           }
-        : product.isWeighed && _unit.isBase
+        : product.isWeighed && _unit == product.base
         ? const {'1 ons': '0,1', '¼': '0,25', '½': '0,5', '1 kg': '1'}
         : const {'1': '1', '2': '2', '5': '5', '10': '10'};
     final tooSmall = _byMoney && _nominal > 0 && _qty == Decimal.zero;

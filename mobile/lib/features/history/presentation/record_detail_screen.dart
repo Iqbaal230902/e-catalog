@@ -16,6 +16,7 @@ class RecordDetailScreen extends ConsumerWidget {
     }
     final paid = record.amount - record.debt;
     return AppPage(
+      isSample: true,
       title: record.type.label,
       bottom: record.isVoided
           ? null

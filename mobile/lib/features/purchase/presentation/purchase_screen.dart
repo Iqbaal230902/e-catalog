@@ -1,7 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class PurchaseScreen extends ConsumerStatefulWidget {
@@ -31,7 +31,7 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
       ('cabai', '5', 240000),
       ('susu', '12', 68400),
     ])
-      if (ref.read(productProvider(id)) case final product?)
+      if (ref.read(sampleProductProvider(id)) case final product?)
         _PurchaseLine(product, qty, total),
   ];
 
@@ -39,6 +39,7 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
   Widget build(BuildContext context) {
     final total = _lines.fold(0, (sum, line) => sum + (line.total ?? 0));
     return AppPage(
+      isSample: true,
       title: S.recordPurchase,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -71,7 +72,7 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
           onPressed: () async {
             final product = await pickProduct(
               context,
-              ref.read(productsProvider),
+              ref.read(sampleProductsProvider),
             );
             if (product != null) {
               setState(() => _lines.add(_PurchaseLine(product, '', null)));
@@ -105,7 +106,7 @@ class _PurchaseCard extends StatelessWidget {
     final product = line.product;
     final unit = product.base.name;
     final cost = line.costPerUnit;
-    final previous = product.avgCost;
+    final previous = product.costRupiah;
     final until = DateTime.now().add(Duration(days: product.freshDays ?? 180));
     return AppCard(
       child: Column(

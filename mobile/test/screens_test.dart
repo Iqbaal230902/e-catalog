@@ -1,12 +1,12 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:stokwarung/app.dart';
 import 'package:stokwarung/core/router/app_router.dart';
 import 'package:stokwarung/core/router/routes.dart';
 import 'package:stokwarung/core/strings.dart';
-import 'package:stokwarung/features/auth/data/session.dart';
+
+import 'support/harness.dart';
+
+const _public = {Routes.welcome, Routes.login, Routes.register};
 
 final _routes = [
   Routes.welcome,
@@ -17,10 +17,10 @@ final _routes = [
   Routes.products,
   Routes.history,
   Routes.more,
-  Routes.product('cabai'),
-  Routes.product('telur'),
+  Routes.product('p1'),
+  Routes.product('p2'),
   Routes.newProduct,
-  Routes.editProduct('telur'),
+  Routes.editProduct('p2'),
   Routes.scan,
   Routes.prices,
   Routes.sell,
@@ -45,30 +45,18 @@ final _routes = [
 ];
 
 void main() {
-  setUpAll(() async {
-    final font = FontLoader('PlusJakartaSans')
-      ..addFont(rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
-    await font.load();
-  });
+  setUpAll(loadAppFont);
 
-  Future<ProviderContainer> open(WidgetTester tester, String route) async {
-    tester.view.physicalSize = const Size(360, 740);
-    tester.view.devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const StokWarungApp(),
-      ),
-    );
-    container.read(routerProvider).go(route);
-    await tester.pumpAndSettle();
-    return container;
-  }
+  Future<Harness> open(
+    WidgetTester tester,
+    String route, {
+    String role = 'OWNER',
+  }) => openApp(
+    tester,
+    warungServer(role: role),
+    session: _public.contains(route) ? null : sessionJson(role: role),
+    route: route,
+  );
 
   Future<void> scrollToEnd(WidgetTester tester) async {
     for (var i = 0; i < 12; i++) {
@@ -94,10 +82,9 @@ void main() {
   testWidgets('penjaga tidak melihat modal atau laba di layar mana pun', (
     tester,
   ) async {
-    final container = await open(tester, Routes.home);
-    container.read(roleProvider.notifier).toggle();
+    final app = await open(tester, Routes.home, role: 'STAFF');
     for (final route in _routes) {
-      container.read(routerProvider).go(route);
+      app.container.read(routerProvider).go(route);
       await tester.pumpAndSettle();
       expect(
         find.textContaining(RegExp('modal|laba', caseSensitive: false)),

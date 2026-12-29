@@ -1,5 +1,5 @@
 import '../../../shared/ui.dart';
-import '../../products/data/products_provider.dart';
+import '../../../core/dummy/sample_providers.dart';
 import '../../products/domain/product.dart';
 
 class WasteScreen extends ConsumerStatefulWidget {
@@ -24,11 +24,14 @@ class _WasteScreenState extends ConsumerState<WasteScreen> {
 
   late Product? _product = widget.productId == null
       ? null
-      : ref.read(productProvider(widget.productId!));
+      : ref.read(sampleProductProvider(widget.productId!));
   late String? _reason = _product == null ? null : S.reasonRotten;
 
   Future<void> _pick() async {
-    final product = await pickProduct(context, ref.read(productsProvider));
+    final product = await pickProduct(
+      context,
+      ref.read(sampleProductsProvider),
+    );
     if (product != null) setState(() => _product = product);
   }
 
@@ -36,6 +39,7 @@ class _WasteScreenState extends ConsumerState<WasteScreen> {
   Widget build(BuildContext context) {
     final product = _product;
     return AppPage(
+      isSample: true,
       title: S.recordWaste,
       bottom: PrimaryButton(
         label: S.save,
@@ -63,7 +67,7 @@ class _WasteScreenState extends ConsumerState<WasteScreen> {
             suffix: product.base.name,
             initialValue: widget.productId == null
                 ? null
-                : formatQty(product.stock),
+                : editableQty(product.stock),
           ),
         ],
         const SectionTitle(S.reason),
