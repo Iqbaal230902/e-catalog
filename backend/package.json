@@ -12,21 +12,27 @@
     "start": "node --env-file-if-exists=.env dist/src/server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:stock": "node --env-file-if-exists=.env dist/src/scripts/check-stock.js"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
     "@prisma/client": "7.10.1",
     "argon2": "0.45.3",
     "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "multer": "2.5.0",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/express": "5.0.6",
+    "@types/multer": "2.3.0",
     "@types/node": "24.19.5",
     "@types/supertest": "7.2.1",
     "eslint": "10.17.0",

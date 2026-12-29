@@ -3,11 +3,30 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
+import type { PrismaClient } from '../generated/prisma/client.js';
+import { requireAppVersion } from './middleware/app-version.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { healthRoutes } from './modules/health/routes.js';
 
-export function createApp({ logger }: { logger: Logger }): Express {
+export interface AppConfig {
+  jwtSecret: string;
+  minAppVersion: string;
+  publicUrl: string;
+  uploadDir: string;
+  trustProxy: number;
+  /** Permintaan per menit: masuk dan daftar per IP, sisanya per pengguna. */
+  rateLimits: { auth: number; general: number };
+}
+
+export interface AppDeps {
+  prisma: PrismaClient;
+  logger: Logger;
+  config: AppConfig;
+}
+
+export function createApp({ logger, config }: AppDeps): Express {
   const app = express();
+  app.set('trust proxy', config.trustProxy);
 
   app.use(
     pinoHttp({
@@ -26,15 +45,20 @@ export function createApp({ logger }: { logger: Logger }): Express {
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
+      customProps: (_req, res) => {
+        const locals = (res as express.Response).locals as { userId?: string; warungId?: string; errorCode?: string };
+        return { userId: locals.userId, warungId: locals.warungId, errorCode: locals.errorCode };
+      },
     }),
   );
   app.use(helmet());
-  app.use(express.json({ limit: '256kb' }));
 
   const api = express.Router();
   api.use('/health', healthRoutes);
-  app.use('/api/v1', api);
+  api.use(requireAppVersion(config.minAppVersion));
+  api.use(express.json({ limit: '256kb' }));
 
+  app.use('/api/v1', api);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

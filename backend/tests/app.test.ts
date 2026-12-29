@@ -1,21 +1,38 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
-import { createLogger } from '../src/lib/logger.js';
+import { afterAll, describe, expect, it } from 'vitest';
+import { buildApp, call, prisma } from './support/app.js';
 
-const app = createApp({ logger: createLogger('silent') });
+const app = buildApp();
+afterAll(() => prisma.$disconnect());
 
-describe('GET /api/v1/health', () => {
-  it('membalas ok dan X-Request-Id', async () => {
+describe('GET /health', () => {
+  it('membalas ok dan X-Request-Id tanpa header wajib', async () => {
     const res = await request(app).get('/api/v1/health').expect(200);
     expect(res.body).toEqual({ data: { status: 'ok' } });
     expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
   });
 });
 
+describe('X-App-Version', () => {
+  it.each(['', '1.2', 'abc', '1.2.0-beta'])('"%s" ditolak', async (version) => {
+    const res = await request(app).get('/api/v1/apa-saja').set('X-App-Version', version).expect(400);
+    expect(res.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
+  });
+
+  it.each([
+    ['1.1.9', 426],
+    ['0.9.9', 426],
+    ['1.2.0', 404],
+    ['1.10.0', 404],
+    ['2.0.0', 404],
+  ])('%s dengan minimum 1.2.0 → %i', async (version, status) => {
+    await request(app).get('/api/v1/apa-saja').set('X-App-Version', version).expect(status);
+  });
+});
+
 describe('bentuk error', () => {
   it('rute tidak dikenal menjadi NOT_FOUND', async () => {
-    const res = await request(app).get('/api/v1/tidak-ada').expect(404);
+    const res = await call(app, 'get', '/tidak-ada').expect(404);
     expect(res.body).toEqual({
       error: {
         code: 'NOT_FOUND',
@@ -27,11 +44,7 @@ describe('bentuk error', () => {
   });
 
   it('JSON rusak menjadi VALIDATION_ERROR', async () => {
-    const res = await request(app)
-      .post('/api/v1/health')
-      .set('Content-Type', 'application/json')
-      .send('{"rusak"')
-      .expect(400);
+    const res = await call(app, 'post', '/tidak-ada').set('Content-Type', 'application/json').send('{"rusak"').expect(400);
     expect(res.body).toMatchObject({ error: { code: 'VALIDATION_ERROR' } });
   });
 });

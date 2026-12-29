@@ -4,7 +4,7 @@ Kesepakatan antara backend dan mobile. Disetujui **sebelum** kedua sisi mulai me
 
 - Base URL: `https://<domain>/api/v1`
 - Format: JSON UTF-8. Unggah foto memakai `multipart/form-data`.
-- Versi dokumen: 1.1 (MVP)
+- Versi dokumen: 1.2 (MVP)
 
 ## 1. Aturan umum
 
@@ -14,6 +14,8 @@ Kesepakatan antara backend dan mobile. Disetujui **sebelum** kedua sisi mulai me
 |---|---|---|
 | `Authorization: Bearer <accessToken>` | Ya, kecuali endpoint bertanda Publik | JWT, berlaku 15 menit |
 | `X-App-Version` | Ya | Versi aplikasi, misalnya `1.2.0` |
+
+`X-App-Version` berbentuk `MAJOR.MINOR.PATCH`. Kosong atau salah format → `VALIDATION_ERROR`; di bawah versi minimum → `APP_OUTDATED`. `/health` dan `/files` tidak memerlukannya.
 
 Server selalu membalas `X-Request-Id`. Tampilkan di layar error supaya mudah dilacak.
 
@@ -190,7 +192,7 @@ Body `{ "refreshToken" }`. Respons `204`.
 ### POST /me/pin
 
 Body `{ "currentPin", "newPin" }`. Respons `204`. Sesi di HP lain berakhir.
-Error: `INVALID_CREDENTIALS`, `WEAK_PIN`.
+Error: `INVALID_CREDENTIALS`, `WEAK_PIN`, `ACCOUNT_LOCKED`. `currentPin` yang salah ikut dihitung ke batas 5 kali salah, sama seperti saat masuk.
 
 ### GET /warung, PATCH /warung
 
@@ -275,6 +277,8 @@ Cara sinkronisasi:
 }
 ```
 
+Batas 5.000 barang aktif per warung dan 10 satuan aktif per barang. Melewatinya → `VALIDATION_ERROR`, juga saat memulihkan barang atau satuan.
+
 `units` dan `opening` opsional. `opening.qty` dalam satuan dasar. Respons `201` berisi Product.
 
 Error: `DUPLICATE_PRODUCT` dan `DUPLICATE_BARCODE`, keduanya dengan `details: { "productId", "productName", "archived" }`, supaya aplikasi bisa menawarkan "Buka barang" atau "Aktifkan lagi".
@@ -292,6 +296,8 @@ Sebagian dari `name`, `categoryId`, `freshDays`, `minStock`. `kind` dan stok tid
 
 `PUT /products/{id}/image`: field `file`, JPEG/PNG/WebP, maks 2 MB. Respons `200` Product.
 `DELETE /products/{id}/image` → `200` Product. Error: `FILE_TOO_LARGE`, `UNSUPPORTED_FILE`.
+
+`imageUrl` menunjuk ke `GET /files/{nama}` (di luar `/api/v1`), yang publik dan tanpa header. Nama file acak dan berganti setiap foto diganti, jadi hasilnya boleh disimpan di cache selamanya.
 
 ### Satuan
 
@@ -696,6 +702,7 @@ Rentang maks 92 hari, tanggal inklusif.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.2 | 2026-12-29 | Diperjelas: akibat `X-App-Version` salah, `ACCOUNT_LOCKED` di `/me/pin`, batas jumlah barang dan satuan, akses publik `/files` |
 | 1.1 | 2026-12-29 | Kasbon: `/customers`, `/debt-records`, pembayaran sebagian di penjualan, angka kas di laporan |
 | 1.0 | 2026-12-28 | Versi pertama untuk MVP |
 
