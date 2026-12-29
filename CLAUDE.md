@@ -75,7 +75,9 @@ npx prisma generate                           # wajib setelah schema berubah
 npx prisma db seed
 npm run dev
 npm run build && npm start
-npm run lint && npm run typecheck && npm test
+npm run lint && npm run typecheck && npm test # tes memakai MySQL di TEST_DATABASE_URL
+npm run build && npm run check:stock          # periksa invarian I1–I8
+npm run build && npm run admin:reset-pin -- <nomor HP pemilik>
 npx prisma migrate deploy                     # staging / production
 
 # Mobile (dari mobile/). Versi Flutter dikunci di .fvmrc: jalankan lewat `fvm flutter` / `fvm dart`
