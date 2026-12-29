@@ -13,6 +13,7 @@ import { AuthService } from './modules/auth/service.js';
 import { AccessTokens } from './modules/auth/tokens.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { CategoryService } from './modules/categories/service.js';
+import { LocalFileStorage } from './modules/files/storage.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
@@ -82,9 +83,11 @@ export function createApp({ prisma, logger, config }: AppDeps): Express {
   api.use('/me', meRoutes(auth));
   api.use(requirePinChanged);
   api.use('/categories', categoryRoutes(new CategoryService(prisma)));
-  api.use('/products', productRoutes(new ProductService(prisma, config.publicUrl)));
+  api.use('/products', productRoutes(new ProductService(prisma, new LocalFileStorage(config.uploadDir), config.publicUrl)));
 
   app.use('/api/v1', api);
+  // Nama file acak dan tidak pernah dipakai ulang, jadi aman disimpan di cache selamanya.
+  app.use('/files', express.static(config.uploadDir, { index: false, dotfiles: 'ignore', immutable: true, maxAge: '1y' }));
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

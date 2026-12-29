@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { idParam, parse } from '../../lib/validation.js';
 import { getSession, requireRole } from '../../middleware/auth.js';
+import { singleImage, uploadedFile } from '../../middleware/upload.js';
 import {
   createProductSchema,
   createUnitSchema,
@@ -38,6 +39,14 @@ export function productRoutes(products: ProductService): Router {
 
   router.post('/:id/restore', owner, async (req, res) => {
     res.json({ data: await products.restore(getSession(res), idParam(req)) });
+  });
+
+  router.put('/:id/image', owner, singleImage, async (req, res) => {
+    res.json({ data: await products.setImage(getSession(res), idParam(req), uploadedFile(req)) });
+  });
+
+  router.delete('/:id/image', owner, async (req, res) => {
+    res.json({ data: await products.removeImage(getSession(res), idParam(req)) });
   });
 
   router.post('/:id/units', owner, async (req, res) => {

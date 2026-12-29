@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '../../../generated/prisma/client.js';
 import { AppError, invalidFields, notFound } from '../../lib/errors.js';
 import { inTransaction, isUniqueViolation, type Tx } from '../../lib/prisma.js';
 import { decodeCursor, encodeCursor } from '../../lib/validation.js';
 import type { Session } from '../auth/service.js';
+import { toProductImage } from '../files/image.js';
+import type { FileStorage } from '../files/storage.js';
 import { StockService } from '../stock/service.js';
 import { presentProducts, withUnits } from './presenter.js';
 import {
@@ -23,6 +26,7 @@ const MAX_ACTIVE_UNITS = 10;
 export class ProductService {
   constructor(
     private readonly prisma: PrismaClient,
+    private readonly storage: FileStorage,
     private readonly publicUrl: string,
   ) {}
 
@@ -194,6 +198,36 @@ export class ProductService {
       await this.rethrowUnitConflict(warungId, input.barcode ?? null, error, unitId);
     }
     return this.get(session, productId);
+  }
+
+  async setImage(session: Session, id: string, file: Buffer) {
+    // Pastikan barangnya ada sebelum memproses gambar.
+    await this.get(session, id);
+    const image = await toProductImage(file);
+    const imagePath = `${randomUUID()}.webp`;
+    await this.storage.save(imagePath, image);
+    try {
+      await this.replaceImage(session, id, imagePath);
+    } catch (error) {
+      await this.storage.remove(imagePath);
+      throw error;
+    }
+    return this.get(session, id);
+  }
+
+  async removeImage(session: Session, id: string) {
+    await this.replaceImage(session, id, null);
+    return this.get(session, id);
+  }
+
+  private async replaceImage(session: Session, id: string, imagePath: string | null): Promise<void> {
+    const previous = await inTransaction(this.prisma, async (tx) => {
+      const product = await lockProduct(tx, session.warungId, id);
+      if (product.imagePath !== imagePath) await tx.product.update({ where: { id }, data: { imagePath } });
+      return product.imagePath;
+    });
+    // Foto lama yang gagal dihapus hanya memakan tempat, jadi tidak menggagalkan permintaan.
+    if (previous) await this.storage.remove(previous).catch(() => undefined);
   }
 
   /** Satu baris per item transaksi: movement per batch dijumlahkan. */
