@@ -152,6 +152,8 @@ void main() {
     expect(find.text('Cabai Rawit'), findsOneWidget);
     expect(find.text('Sawi Hijau'), findsNothing);
 
+    await tester.enterText(find.byType(TextField), 'cabai');
+    await tester.pumpAndSettle();
     server.isOffline = true;
     await tester.fling(
       find.byType(CustomScrollView),
@@ -160,6 +162,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(S.offlineBar), findsOneWidget);
+    // Kata kunci tetap terlihat selama daftarnya masih disaring.
+    expect(find.widgetWithText(TextField, 'cabai'), findsOneWidget);
     expect(find.text('Cabai Rawit'), findsOneWidget);
     expect(harness.vault.current, isNotNull);
   });

@@ -94,27 +94,31 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 AppSpace.screen,
                 AppSpace.sm,
               ),
-              sliver: SliverList.list(
-                children: [
-                  if (sync.error != null && all.isNotEmpty)
-                    StaleNotice(error: sync.error!, onRetry: refresh),
-                  SearchField(
-                    hint: S.searchProduct,
-                    onChanged: (value) =>
-                        setState(() => _query = value.trim().toLowerCase()),
-                    onScan: _scan,
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  ChoiceChips(
-                    options: chips.keys.toList(),
-                    selected: chips.entries
-                        .where((chip) => chip.value == _filter)
-                        .firstOrNull
-                        ?.key,
-                    onSelected: (label) =>
-                        setState(() => _filter = chips[label]!),
-                  ),
-                ],
+              // Satu Column, supaya bilah yang muncul tidak mengosongkan pencarian.
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (sync.error != null && all.isNotEmpty)
+                      StaleNotice(error: sync.error!, onRetry: refresh),
+                    SearchField(
+                      hint: S.searchProduct,
+                      onChanged: (value) =>
+                          setState(() => _query = value.trim().toLowerCase()),
+                      onScan: _scan,
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    ChoiceChips(
+                      options: chips.keys.toList(),
+                      selected: chips.entries
+                          .where((chip) => chip.value == _filter)
+                          .firstOrNull
+                          ?.key,
+                      onSelected: (label) =>
+                          setState(() => _filter = chips[label]!),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (products.isNotEmpty)
