@@ -1,18 +1,17 @@
 /**
  * Data contoh untuk pengembangan: satu warung, OWNER, STAFF, 30 barang, 5 pelanggan.
  *
- * Seed menulis stok awal dan kasbon langsung ke tabel karena StockService dan DebtService
- * belum ada. Setelah keduanya dibuat, ganti createProduct dan createCustomer agar memakainya.
+ * Kasbon ditulis langsung ke tabel karena DebtService baru dibuat di Sprint 3.
+ * Setelah itu, ganti createCustomer agar memakainya.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
-import { Prisma } from '../generated/prisma/client.js';
-import { parseEnv } from '../src/env.js';
-import { roundCost } from '../src/lib/money.js';
+import { Prisma, type ProductUnit } from '../generated/prisma/client.js';
+import { parseDatabaseEnv } from '../src/env.js';
 import { createPrisma } from '../src/lib/prisma.js';
-import { roundQty } from '../src/lib/qty.js';
-import { dateColumn, localDate } from '../src/lib/time.js';
+import { localDate } from '../src/lib/time.js';
 import { DEFAULT_CATEGORIES } from '../src/modules/categories/default-categories.js';
+import { StockService } from '../src/modules/stock/service.js';
 
 type Tx = Prisma.TransactionClient;
 type CategoryName = (typeof DEFAULT_CATEGORIES)[number];
@@ -104,9 +103,6 @@ const hash = (payload: unknown) => createHash('sha256').update(JSON.stringify(pa
 async function createProduct(tx: Tx, seed: ProductSeed, ctx: { warungId: string; ownerId: string; categoryId: string }) {
   const { warungId, ownerId, categoryId } = ctx;
   const { opening } = seed;
-  const qty = roundQty(opening?.qty ?? '0');
-  const costPerBase = opening ? roundCost(new Prisma.Decimal(opening.totalCost).div(qty)) : new Prisma.Decimal(0);
-
   const product = await tx.product.create({
     data: {
       warungId,
@@ -115,62 +111,30 @@ async function createProduct(tx: Tx, seed: ProductSeed, ctx: { warungId: string;
       kind: seed.freshDays === undefined ? 'PACKAGED' : 'FRESH',
       freshDays: seed.freshDays ?? null,
       minStock: seed.minStock,
-      stockQty: qty,
-      avgCost: costPerBase,
     },
   });
 
   const units = [{ ...seed.base, factor: '1', isBase: true }, ...(seed.units ?? []).map((u) => ({ ...u, isBase: false }))];
-  let baseUnitId = '';
+  let baseUnit: ProductUnit | undefined;
   for (const { name, factor, isBase, sellPrice, barcode } of units) {
     const unit = await tx.productUnit.create({
       data: { warungId, productId: product.id, name, factor, isBase, sellPrice, barcode: barcode ?? null },
     });
     await tx.priceHistory.create({ data: { productUnitId: unit.id, newPrice: sellPrice, changedById: ownerId } });
-    if (isBase) baseUnitId = unit.id;
+    if (isBase) baseUnit = unit;
   }
 
-  if (!opening) return;
-
-  const occurredAt = daysAgo(opening.daysAgo);
-  let expiresOn: Date | null = null;
-  if (seed.freshDays !== undefined) expiresOn = dateColumn(localDate(occurredAt, TIMEZONE), seed.freshDays);
-  else if (opening.expiresInDays !== undefined) expiresOn = dateColumn(localDate(now, TIMEZONE), opening.expiresInDays);
-
-  const batch = await tx.stockBatch.create({
-    data: { productId: product.id, qtyInitial: qty, qtyRemaining: qty, receivedAt: occurredAt, expiresOn },
-  });
-  const transaction = await tx.stockTransaction.create({
-    data: {
-      warungId,
-      type: 'OPENING',
-      clientRef: randomUUID(),
-      payloadHash: hash({ type: 'OPENING', occurredAt, productId: product.id, opening }),
-      occurredAt,
-      totalAmount: opening.totalCost,
-      totalCost: opening.totalCost,
-      createdById: ownerId,
-    },
-  });
-  const item = await tx.stockTransactionItem.create({
-    data: {
-      transactionId: transaction.id,
-      productId: product.id,
-      productUnitId: baseUnitId,
-      productName: product.name,
-      unitName: seed.base.name,
-      factor: '1',
-      qty,
-      qtyBase: qty,
-      listPrice: seed.base.sellPrice,
-      subtotal: opening.totalCost,
-      costPerBase,
-      costTotal: opening.totalCost,
-      avgCostBefore: '0',
-    },
-  });
-  await tx.stockMovement.create({
-    data: { productId: product.id, itemId: item.id, batchId: batch.id, qtyChange: qty, balanceAfter: qty },
+  if (!opening || !baseUnit) return;
+  await StockService.postOpening(tx, {
+    product,
+    baseUnit,
+    qty: new Prisma.Decimal(opening.qty),
+    totalCost: opening.totalCost,
+    expiresOn:
+      opening.expiresInDays === undefined ? null : localDate(new Date(now.getTime() + opening.expiresInDays * DAY_MS), TIMEZONE),
+    occurredAt: daysAgo(opening.daysAgo),
+    timezone: TIMEZONE,
+    createdById: ownerId,
   });
 }
 
@@ -219,7 +183,7 @@ async function createCustomer(tx: Tx, seed: CustomerSeed, ctx: { warungId: strin
 }
 
 async function main() {
-  const env = parseEnv(process.env);
+  const env = parseDatabaseEnv(process.env);
   if (env.NODE_ENV === 'production') throw new Error('Seed tidak boleh dijalankan di production.');
 
   const prisma = createPrisma(env.DATABASE_URL);

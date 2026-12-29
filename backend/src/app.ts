@@ -14,6 +14,8 @@ import { AccessTokens } from './modules/auth/tokens.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { CategoryService } from './modules/categories/service.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { productRoutes } from './modules/products/routes.js';
+import { ProductService } from './modules/products/service.js';
 
 export interface AppConfig {
   jwtSecret: string;
@@ -80,6 +82,7 @@ export function createApp({ prisma, logger, config }: AppDeps): Express {
   api.use('/me', meRoutes(auth));
   api.use(requirePinChanged);
   api.use('/categories', categoryRoutes(new CategoryService(prisma)));
+  api.use('/products', productRoutes(new ProductService(prisma, config.publicUrl)));
 
   app.use('/api/v1', api);
   app.use(notFoundHandler);
