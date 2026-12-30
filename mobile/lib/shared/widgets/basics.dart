@@ -17,10 +17,14 @@ class AppPage extends StatelessWidget {
     this.fab,
     this.onRefresh,
     this.isRefreshing = false,
+    this.greeting,
     super.key,
   });
 
   final String title;
+
+  /// Sapaan besar di atas judul, hanya di Beranda.
+  final String? greeting;
   final List<Widget> children;
   final List<Widget>? actions;
   final Widget? bottom;
@@ -51,7 +55,8 @@ class AppPage extends StatelessWidget {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        toolbarHeight: greeting == null ? null : 80,
+        title: greeting == null ? Text(title) : _Greeting(greeting!, title),
         actions: actions,
         bottom: isRefreshing ? const RefreshBar() : null,
       ),
@@ -62,6 +67,28 @@ class AppPage extends StatelessWidget {
           : RefreshIndicator(onRefresh: onRefresh!, child: body),
     );
   }
+}
+
+class _Greeting extends StatelessWidget {
+  const _Greeting(this.greeting, this.title);
+
+  final String greeting;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(greeting, overflow: TextOverflow.ellipsis),
+      Text(
+        title,
+        overflow: TextOverflow.ellipsis,
+        style: context.text.bodySmall?.copyWith(
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
+    ],
+  );
 }
 
 /// Garis tipis di bawah judul selama data disegarkan.
@@ -130,7 +157,10 @@ class BottomPanel extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: context.colors.surface,
-          border: Border(top: BorderSide(color: context.colors.outline)),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
+          ),
+          boxShadow: kElevationToShadow[2],
         ),
         child: SafeArea(
           top: false,
@@ -195,7 +225,13 @@ class SectionTitle extends StatelessWidget {
     padding: const EdgeInsets.only(top: AppSpace.xl, bottom: AppSpace.sm),
     child: Semantics(
       header: true,
-      child: Text(text, style: context.text.titleMedium),
+      child: Text(
+        text,
+        style: context.text.titleMedium?.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     ),
   );
 }
@@ -216,20 +252,45 @@ class Muted extends StatelessWidget {
   );
 }
 
-enum Tone { good, warning, danger }
+/// `info` dan `accent` hanya aksen menu, bukan status.
+enum Tone { good, warning, danger, info, accent }
 
 extension ToneColors on Tone {
   Color foreground(BuildContext context) => switch (this) {
     Tone.good => context.colors.primary,
     Tone.warning => context.status.warning,
     Tone.danger => context.colors.error,
+    Tone.info => context.status.info,
+    Tone.accent => context.status.accent,
   };
 
   Color background(BuildContext context) => switch (this) {
     Tone.good => context.colors.primaryContainer,
     Tone.warning => context.status.warningBg,
     Tone.danger => context.colors.errorContainer,
+    Tone.info => context.status.infoBg,
+    Tone.accent => context.status.accentBg,
   };
+}
+
+/// Ikon di atas bidang membulat berwarna lembut.
+class ToneIcon extends StatelessWidget {
+  const ToneIcon(this.icon, this.tone, {super.key});
+
+  final IconData icon;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: tone.background(context),
+      borderRadius: BorderRadius.circular(AppRadius.button),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.sm + 2),
+      child: Icon(icon, color: tone.foreground(context)),
+    ),
+  );
 }
 
 /// Status selalu teks dan ikon, tidak hanya warna.
@@ -382,12 +443,15 @@ class PrivateMoney extends ConsumerWidget {
 }
 
 class MoneyEye extends ConsumerWidget {
-  const MoneyEye({super.key});
+  const MoneyEye({this.color, super.key});
+
+  final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final visible = ref.watch(moneyVisibleProvider);
     return IconButton(
+      color: color,
       tooltip: visible ? S.hideMoney : S.showMoney,
       onPressed: ref.read(moneyVisibleProvider.notifier).toggle,
       icon: Icon(

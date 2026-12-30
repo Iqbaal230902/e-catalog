@@ -38,6 +38,8 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    # Foto bawaan barang umum. Sumber dan lisensinya di CREDITS.txt.
+    - assets/products/
   fonts:
     # Font variabel: satu file untuk semua ketebalan.
     - family: PlusJakartaSans

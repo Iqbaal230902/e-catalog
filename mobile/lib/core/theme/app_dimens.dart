@@ -11,9 +11,9 @@ abstract final class AppSpace {
 }
 
 abstract final class AppRadius {
-  static const button = 14.0;
-  static const card = 16.0;
-  static const sheet = 24.0;
+  static const button = 16.0;
+  static const card = 20.0;
+  static const sheet = 28.0;
 }
 
 abstract final class AppSize {

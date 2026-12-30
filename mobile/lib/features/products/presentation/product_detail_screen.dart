@@ -86,6 +86,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(child: ProductAvatar(product, size: 160)),
+              const SizedBox(height: AppSpace.lg),
               Muted(S.currentStock),
               Text(stockText(product), style: context.text.displaySmall),
               const SizedBox(height: AppSpace.xs),

@@ -6,53 +6,67 @@ import '../../core/router/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/theme_context.dart';
+import '../../features/products/domain/common_photos.dart';
 import '../../features/products/domain/product.dart';
 import 'basics.dart';
 import 'inputs.dart';
 
-/// Tanpa foto: huruf pertama nama di atas warna.
+/// Foto dari pemilik; kalau tidak ada, foto bawaan sesuai nama barang;
+/// kalau tidak dikenal, huruf pertama nama di atas warna.
 class ProductAvatar extends StatelessWidget {
-  const ProductAvatar(this.product, {super.key});
+  const ProductAvatar(this.product, {this.size = 64, super.key});
 
   final Product product;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
+    final fallback = _fallback(context);
     final url = product.imageUrl;
-    final letter = _letter(context);
-    if (url == null) return ExcludeSemantics(child: letter);
     return ExcludeSemantics(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        child: Image.network(
-          url,
-          width: AppSize.minTouch,
-          height: AppSize.minTouch,
-          cacheWidth: 144,
-          fit: BoxFit.cover,
-          frameBuilder: (_, child, frame, _) => frame == null ? letter : child,
-          errorBuilder: (_, _, _) => letter,
+      child: SizedBox.square(
+        dimension: size,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          child: url == null
+              ? fallback
+              : Image.network(
+                  url,
+                  cacheWidth: _pixels(context),
+                  fit: BoxFit.cover,
+                  frameBuilder: (_, child, frame, _) =>
+                      frame == null ? fallback : child,
+                  errorBuilder: (_, _, _) => fallback,
+                ),
         ),
       ),
     );
   }
 
-  Widget _letter(BuildContext context) {
-    final tone = product.isFresh ? Tone.good : Tone.warning;
-    return SizedBox.square(
-      dimension: AppSize.minTouch,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tone.background(context),
-          borderRadius: BorderRadius.circular(AppRadius.button),
+  /// Foto dibuka seukuran tampilannya, supaya hemat memori di HP murah.
+  int _pixels(BuildContext context) =>
+      (size * MediaQuery.devicePixelRatioOf(context)).round();
+
+  Widget _fallback(BuildContext context) {
+    final photo = commonPhoto(product.name);
+    if (photo != null) {
+      return ColoredBox(
+        color: context.colors.surfaceContainerHighest,
+        child: Padding(
+          padding: EdgeInsets.all(size / 16),
+          child: Image.asset(photo, cacheWidth: _pixels(context)),
         ),
-        child: Center(
-          child: Text(
-            product.name.characters.first.toUpperCase(),
-            textScaler: TextScaler.noScaling,
-            style: context.text.titleLarge?.copyWith(
-              color: tone.foreground(context),
-            ),
+      );
+    }
+    final tone = product.isFresh ? Tone.good : Tone.warning;
+    return ColoredBox(
+      color: tone.background(context),
+      child: Center(
+        child: Text(
+          product.name.characters.first.toUpperCase(),
+          textScaler: TextScaler.noScaling,
+          style: context.text.titleLarge?.copyWith(
+            color: tone.foreground(context),
           ),
         ),
       ),
@@ -116,13 +130,25 @@ class ProductTile extends StatelessWidget {
                 spacing: AppSpace.xs / 2,
                 children: [
                   Text(product.name, style: context.text.titleMedium),
-                  Muted(priceText(product.base)),
-                  ?status,
+                  Text(
+                    priceText(product.base),
+                    style: context.text.titleMedium?.copyWith(
+                      color: context.colors.primary,
+                    ),
+                  ),
+                  Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (product.status != StockStatus.out)
+                        Muted(S.stockOf(stockText(product))),
+                      ?status,
+                    ],
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: AppSpace.sm),
-            Text(stockText(product), style: context.text.titleMedium),
           ],
         ),
       ),

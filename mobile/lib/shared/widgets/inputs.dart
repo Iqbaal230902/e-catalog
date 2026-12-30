@@ -122,11 +122,11 @@ class SearchField extends StatelessWidget {
         ),
         if (onScan != null) ...[
           const SizedBox(width: AppSpace.sm),
-          IconButton.outlined(
+          IconButton.filled(
             tooltip: S.scanBarcode,
             onPressed: onScan,
             style: IconButton.styleFrom(
-              minimumSize: const Size.square(AppSize.minTouch),
+              minimumSize: const Size.square(AppSize.primaryButton),
             ),
             icon: const Icon(Icons.qr_code_scanner),
           ),
@@ -159,6 +159,9 @@ class ChoiceChips extends StatelessWidget {
       for (final option in options)
         ChoiceChip(
           label: Text(option),
+          labelStyle: option == selected
+              ? ChipTheme.of(context).secondaryLabelStyle
+              : null,
           selected: option == selected,
           onSelected: (_) => onSelected(option),
         ),
@@ -199,7 +202,7 @@ class QtyStepper extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton.outlined(
+        IconButton.filledTonal(
           tooltip: S.decrease,
           onPressed: onMinus,
           icon: const Icon(Icons.remove),
@@ -214,7 +217,7 @@ class QtyStepper extends StatelessWidget {
                 )
               : TextButton(onPressed: onTapValue, child: Text(value)),
         ),
-        IconButton.outlined(
+        IconButton.filledTonal(
           tooltip: S.increase,
           onPressed: onPlus,
           icon: const Icon(Icons.add),

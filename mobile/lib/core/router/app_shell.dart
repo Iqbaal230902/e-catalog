@@ -81,9 +81,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       body: shell,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: Theme.of(context).colorScheme.outline),
-          ),
+          color: Theme.of(context).colorScheme.surface,
+          boxShadow: kElevationToShadow[2],
         ),
         // Lima label tidak muat di 360 dp kalau ikut membesar penuh.
         child: MediaQuery.withClampedTextScaling(
@@ -139,13 +138,10 @@ class _RecordIcon extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: scheme.primary,
-        shape: const StadiumBorder(),
+        shape: const CircleBorder(),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.lg,
-          vertical: AppSpace.xs,
-        ),
+        padding: const EdgeInsets.all(AppSpace.sm),
         child: Icon(Icons.add, color: scheme.onPrimary),
       ),
     );

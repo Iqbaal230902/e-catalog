@@ -2,7 +2,7 @@
 
 Alur layar, state UI, validasi form, dan wireframe untuk aplikasi Android (Flutter). ID fitur (F01–F13) dan sprint mengikuti `docs/prd-backend.md`.
 
-Versi 1.1 (MVP), 2026-12-29.
+Versi 1.2 (MVP), 2026-12-30.
 
 ## 1. Prinsip UX
 
@@ -17,22 +17,25 @@ Situasi pemakaian: warung ramai, tangan basah atau memegang plastik, layar terke
 
 ## 2. Sistem visual
 
-Arah: hangat, bersih, seperti lapak yang tertata. Latar krem muda, hijau daun sebagai warna utama, kuning kunyit hanya untuk hal yang perlu perhatian. Bidang warna datar, tanpa gradasi dan bayangan tebal.
+Arah: modern, bersih, cerah. Latar putih kehijauan, hijau segar sebagai warna utama, kartu putih membulat dengan bayangan tipis, dan foto barang yang menonjol. Kuning kunyit dan merah hanya untuk hal yang perlu perhatian. Gradasi hanya di kartu penjualan Beranda.
 
 ### 2.1 Warna (tema terang)
 
 | Token | Hex | Pemakaian |
 |---|---|---|
-| `primary` | `#1F6B45` | Tombol utama, navigasi aktif |
+| `primary` | `#087A38` | Tombol utama, navigasi aktif |
 | `onPrimary` | `#FFFFFF` | Teks di atas primary |
-| `primaryContainer` | `#DCEFE2` | Chip terpilih, latar ikon |
-| `background` | `#FAF8F3` | Latar layar |
+| `primaryContainer` | `#E3F5E9` | Chip terpilih, latar ikon |
+| `background` | `#F6F9F7` | Latar layar |
 | `surface` | `#FFFFFF` | Kartu, lembar bawah |
-| `outline` | `#DDD8CC` | Garis kartu dan pemisah |
-| `text` | `#1E2420` | Teks utama |
-| `textMuted` | `#5C655F` | Teks pendukung |
+| `outline` | `#E3E9E5` | Garis pemisah dan tepi tombol |
+| `field` | `#EDF2EF` | Latar kolom isian, chip, dan foto barang |
+| `text` | `#14201A` | Teks utama |
+| `textMuted` | `#56625B` | Teks pendukung |
 | `warning` / `warningBg` | `#8A5200` / `#FDEFD0` | Menipis, segera jual |
 | `danger` / `dangerBg` | `#B3261E` / `#FBE4E1` | Habis, lewat tanggal, rugi |
+| `info` / `infoBg` | `#1D5FBF` / `#E6F0FD` | Aksen menu, bukan status |
+| `accent` / `accentBg` | `#6B3FC4` / `#F0EAFD` | Aksen menu, bukan status |
 
 Status selalu memakai **teks dan ikon**, tidak hanya warna. Tema gelap di luar MVP.
 
@@ -50,7 +53,7 @@ Font **Plus Jakarta Sans**, dibundel di aplikasi. Angka memakai `FontFeature.tab
 
 ### 2.3 Bentuk, jarak, gerak
 
-- Jarak kelipatan 4; tepi layar 16. Radius kartu 16, tombol 14, lembar bawah 24.
+- Jarak kelipatan 4; tepi layar 16. Radius kartu 20, tombol dan kolom isian 16, lembar bawah 28. Chip berbentuk pil.
 - Animasi 150–250 ms, dan mengikuti setelan "kurangi animasi" di HP.
 - Getar ringan saat barang ditambah ke keranjang dan saat transaksi tersimpan.
 
@@ -170,14 +173,19 @@ Lupa PIN: penjaga diminta menghubungi pemilik; pemilik diarahkan ke kontak bantu
 
 ```
 ┌────────────────────────────────┐
-│ Warung Bu Sri              (S) │
+│ Halo, Sri!                     │
+│ Warung Bu Sri                  │
 │ Senin, 28 Desember             │
 │ ┌────────────────────────────┐ │
-│ │ Penjualan hari ini         │ │
-│ │ Rp412.000                  │ │
+│ │ Penjualan hari ini      👁  │ │
+│ │ Rp412.000        (hijau)   │ │
 │ │ 37 transaksi · kemarin     │ │
 │ │ Rp389.000                  │ │
-│ │ Laba kotor Rp98.500    👁  │ │
+│ │ [ Laba kotor    Rp98.500 ] │ │
+│ └────────────────────────────┘ │
+│ ┌────────────────────────────┐ │
+│ │ Jual  Barang  Harga  Daftar│ │
+│ │       Masuk  HariIni Belanja││
 │ └────────────────────────────┘ │
 │ Perlu perhatian                │
 │ ┌────────────────────────────┐ │
@@ -187,16 +195,13 @@ Lupa PIN: penjaga diminta menghubungi pemilik; pemilik diarahkan ke kontak bantu
 │ │ ▤ Kasbon Rp1.240.000     > │ │
 │ │   14 pelanggan             │ │
 │ └────────────────────────────┘ │
-│ ┌────────────┐ ┌─────────────┐ │
-│ │ Harga      │ │ Daftar      │ │
-│ │ Hari Ini   │ │ Belanja     │ │
-│ └────────────┘ └─────────────┘ │
 ├────────────────────────────────┤
 │ Beranda Barang (+) Riwayat ... │
 └────────────────────────────────┘
 ```
 
 - Ikon mata menyembunyikan angka uang, karena layar sering terlihat pembeli. Pilihan ini diingat.
+- Menu cepat tetap tampil walau ringkasan belum bisa dimuat. "Barang Masuk" mengikuti izin penjaga.
 - Di bawah omzet ada baris "Uang masuk Rp425.000 · Kasbon baru Rp62.000" jika hari itu ada kasbon.
 - STAFF: tanpa laba, tanpa total kasbon, dan tanpa "Harga Hari Ini". Judul kartu menjadi "Penjualan saya hari ini".
 - Tidak ada yang perlu perhatian: "Semua stok aman."
@@ -225,10 +230,11 @@ Lupa PIN: penjaga diminta menghubungi pemilik; pemilik diarahkan ke kontak bantu
 ```
 
 - Pencarian lokal, hasil muncul sambil mengetik, mengabaikan huruf besar/kecil. ▦ membuka pemindai barcode.
-- Tanpa foto: huruf pertama nama di atas warna kategori.
+- Setiap barang satu kartu: foto, nama, harga, stok, dan status.
+- Urutan foto: foto dari pemilik, lalu foto bawaan barang umum yang dicocokkan lewat nama barang (ada di aplikasi, jadi tampil tanpa sinyal), lalu huruf pertama nama di atas warna. Lisensi foto bawaan ada di `mobile/assets/products/CREDITS.txt` dan di Lainnya → Lisensi dan sumber foto.
 - Barcode tidak dikenal: "Barang belum terdaftar" → "Tambah barang" dengan barcode terisi (OWNER).
 
-**Detail Barang:** stok besar di atas, tombol cepat Jual / Barang Masuk / Rusak, daftar satuan dan harga. Untuk OWNER ada harga modal, perkiraan laba per satuan, dan riwayat pergerakan. Menu: Ubah, Arsipkan.
+**Detail Barang:** foto dan stok besar di atas, tombol cepat Jual / Barang Masuk / Rusak, daftar satuan dan harga. Untuk OWNER ada harga modal, perkiraan laba per satuan, dan riwayat pergerakan. Menu: Ubah, Arsipkan.
 
 **Form Barang.** Hanya yang penting di awal, sisanya di "Pengaturan lain".
 
@@ -291,6 +297,8 @@ Layar terpenting. Terbuka langsung dengan barang yang paling sering dijual di HP
 │ [ Kasbon ]  [     Simpan     ] │
 └────────────────────────────────┘
 ```
+
+Setiap kotak barang menampilkan foto di atas nama.
 
 **Menambah barang**
 - Satuan bulat (ikat, pcs, butir): satu ketukan = +1. Ketuk lagi untuk menambah.

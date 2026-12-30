@@ -135,7 +135,7 @@ void main() {
     await open(tester, Routes.home);
     server.isOffline = true;
     await tap(tester, find.text(S.navRecord));
-    await tap(tester, find.text(S.recordSell));
+    await tap(tester, find.text(S.recordSell).last);
     await addCabai(tester);
     await tap(tester, primary(S.save));
     expect(find.text('Tersimpan Rp5.000 · di HP'), findsOneWidget);
@@ -158,7 +158,7 @@ void main() {
     await openApp(tester, server, session: account, route: Routes.home);
     await tap(tester, find.text(S.navRecord));
     expect(find.text(S.recordPurchase), findsNothing);
-    await tap(tester, find.text(S.recordSell));
+    await tap(tester, find.text(S.recordSell).last);
     expect(find.text(S.save), findsOneWidget);
     expect(find.text(S.debtsTitle), findsNothing);
   });
@@ -292,7 +292,7 @@ void main() {
     await open(tester, Routes.home);
     server.isOffline = true;
     await tap(tester, find.text(S.navRecord));
-    await tap(tester, find.text(S.recordSell));
+    await tap(tester, find.text(S.recordSell).last);
     await addCabai(tester);
     await tap(tester, primary(S.save));
     await tester.tap(find.byType(BackButton));

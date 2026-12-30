@@ -200,7 +200,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 maxCrossAxisExtent: 130 * textScale,
                 mainAxisSpacing: AppSpace.sm,
                 crossAxisSpacing: AppSpace.sm,
-                mainAxisExtent: 108 * textScale,
+                mainAxisExtent: 78 + 104 * textScale,
               ),
               itemCount: products.length,
               itemBuilder: (context, i) => _SellTile(
@@ -252,6 +252,8 @@ class _SellTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(child: ProductAvatar(product, size: 72)),
+              const SizedBox(height: AppSpace.xs),
               Expanded(
                 child: Text(
                   product.name,

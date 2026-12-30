@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../strings.dart';
+import '../../shared/widgets/basics.dart';
 import '../theme/app_dimens.dart';
 import 'routes.dart';
 
@@ -26,10 +27,15 @@ class _RecordSheet extends StatelessWidget {
   final bool canPurchase;
 
   static const _items = [
-    (Icons.point_of_sale, S.recordSell, Routes.sell),
-    (Icons.move_to_inbox, S.recordPurchase, Routes.purchase),
-    (Icons.delete_outline, S.recordWaste, Routes.waste),
-    (Icons.payments_outlined, S.recordDebtPayment, Routes.chooseDebtor),
+    (Icons.point_of_sale, Tone.good, S.recordSell, Routes.sell),
+    (Icons.move_to_inbox, Tone.info, S.recordPurchase, Routes.purchase),
+    (Icons.delete_outline, Tone.danger, S.recordWaste, Routes.waste),
+    (
+      Icons.payments_outlined,
+      Tone.warning,
+      S.recordDebtPayment,
+      Routes.chooseDebtor,
+    ),
   ];
 
   @override
@@ -51,15 +57,11 @@ class _RecordSheet extends StatelessWidget {
               ),
               child: Text(S.recordTitle, style: theme.textTheme.titleLarge),
             ),
-            for (final (icon, label, route) in _items)
+            for (final (icon, tone, label, route) in _items)
               if (canPurchase || route != Routes.purchase)
                 ListTile(
                   minTileHeight: AppSize.primaryButton + AppSpace.sm,
-                  leading: CircleAvatar(
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    foregroundColor: theme.colorScheme.primary,
-                    child: Icon(icon),
-                  ),
+                  leading: ToneIcon(icon, tone),
                   title: Text(label, style: theme.textTheme.titleMedium),
                   onTap: () => Navigator.pop(context, route),
                 ),

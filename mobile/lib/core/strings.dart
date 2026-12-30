@@ -86,6 +86,8 @@ abstract final class S {
   static String days(int count) => '$count hari';
   static String removeItem(String name) => 'Hapus $name';
 
+  static const licenses = 'Lisensi dan sumber foto';
+
   // Navigasi bawah
   static const navHome = 'Beranda';
   static const navProducts = 'Barang';
@@ -132,6 +134,7 @@ abstract final class S {
       'Periksa sekali lagi. Nomor ini dipakai untuk masuk dan kalau PIN lupa.';
 
   // Beranda
+  static String hello(String name) => 'Halo, $name!';
   static const salesToday = 'Penjualan hari ini';
   static const mySalesToday = 'Penjualan saya hari ini';
   static String salesVsYesterday(int count) => '$count transaksi · kemarin';
@@ -151,6 +154,7 @@ abstract final class S {
       unit.startsWith(RegExp('[a-zA-Z]')) ? '1 $unit' : unit;
   static const searchProduct = 'Cari barang';
   static const noProductFound = 'Barang tidak ditemukan.';
+  static String stockOf(String qty) => 'Stok $qty';
   static const stockOut = 'Habis';
   static const stockLow = 'Menipis';
   static String daysLeft(int days) => switch (days) {

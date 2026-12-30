@@ -13,6 +13,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const [
       'Plus Jakarta Sans',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(const [
+      'Foto barang umum',
+    ], await rootBundle.loadString('assets/products/CREDITS.txt'));
   });
   final vault = SessionVault(const SecureSessionStorage());
   await vault.load();

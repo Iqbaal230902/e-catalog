@@ -53,6 +53,13 @@ class MoreScreen extends ConsumerWidget {
             ),
             ListTile(
               minTileHeight: AppSize.primaryButton,
+              leading: Icon(Icons.info_outline, color: context.colors.primary),
+              title: const Text(S.licenses),
+              onTap: () =>
+                  showLicensePage(context: context, applicationName: S.appName),
+            ),
+            ListTile(
+              minTileHeight: AppSize.primaryButton,
               leading: Icon(Icons.logout, color: context.colors.error),
               title: const Text(S.logout),
               onTap: () => _logout(context, ref),

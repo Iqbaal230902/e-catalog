@@ -27,7 +27,7 @@ ThemeData buildAppTheme() {
     surfaceContainerLow: AppColors.surface,
     surfaceContainer: AppColors.surface,
     surfaceContainerHigh: AppColors.surface,
-    surfaceContainerHighest: AppColors.background,
+    surfaceContainerHighest: AppColors.field,
     outline: AppColors.outline,
     outlineVariant: AppColors.outline,
     surfaceTint: Colors.transparent,
@@ -43,7 +43,19 @@ ThemeData buildAppTheme() {
     textTheme: _textTheme,
     scaffoldBackgroundColor: AppColors.background,
     extensions: const [
-      StatusColors(warning: AppColors.warning, warningBg: AppColors.warningBg),
+      StatusColors(
+        warning: AppColors.warning,
+        warningBg: AppColors.warningBg,
+        info: AppColors.info,
+        infoBg: AppColors.infoBg,
+        accent: AppColors.accent,
+        accentBg: AppColors.accentBg,
+        hero: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.primary, AppColors.primaryDark],
+        ),
+      ),
     ],
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.background,
@@ -58,11 +70,12 @@ ThemeData buildAppTheme() {
       ),
     ),
     cardTheme: CardThemeData(
-      elevation: 0,
+      color: AppColors.surface,
+      elevation: 1.5,
+      shadowColor: AppColors.text.withValues(alpha: 0.35),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),
-        side: const BorderSide(color: AppColors.outline),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -72,14 +85,35 @@ ThemeData buildAppTheme() {
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(AppSize.minTouch, AppSize.primaryButton),
-        shape: buttonShape,
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: const Size(AppSize.minTouch, AppSize.primaryButton),
+            shape: buttonShape,
+            backgroundColor: AppColors.surface,
+          ).copyWith(
+            side: WidgetStateProperty.resolveWith(
+              (states) => BorderSide(
+                color: states.contains(WidgetState.disabled)
+                    ? AppColors.outline
+                    : AppColors.primary,
+              ),
+            ),
+          ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primary,
+      foregroundColor: AppColors.onPrimary,
+      elevation: 2,
+      extendedTextStyle: TextStyle(
+        fontFamily: _fontFamily,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
       ),
+      shape: StadiumBorder(),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
-      fillColor: AppColors.surface,
+      fillColor: AppColors.field,
       hintStyle: _textTheme.bodyLarge?.copyWith(
         color: AppColors.textMuted,
         fontFamily: _fontFamily,
@@ -88,20 +122,30 @@ ThemeData buildAppTheme() {
         horizontal: AppSpace.lg,
         vertical: AppSpace.md,
       ),
-      enabledBorder: _inputBorder(AppColors.outline, 1),
+      enabledBorder: _inputBorder(Colors.transparent, 1),
       focusedBorder: _inputBorder(AppColors.primary, 2),
       errorBorder: _inputBorder(AppColors.danger, 1),
       focusedErrorBorder: _inputBorder(AppColors.danger, 2),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surface,
-      selectedColor: AppColors.primaryContainer,
-      side: const BorderSide(color: AppColors.outline),
+      backgroundColor: AppColors.field,
+      selectedColor: AppColors.primary,
+      side: BorderSide.none,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.sm,
+        vertical: AppSpace.sm,
+      ),
       shape: const StadiumBorder(),
       showCheckmark: false,
       labelStyle: _textTheme.bodySmall?.copyWith(
         color: AppColors.text,
         fontFamily: _fontFamily,
+        fontWeight: FontWeight.w600,
+      ),
+      secondaryLabelStyle: _textTheme.bodySmall?.copyWith(
+        color: AppColors.onPrimary,
+        fontFamily: _fontFamily,
+        fontWeight: FontWeight.w600,
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -124,6 +168,7 @@ ThemeData buildAppTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       elevation: 0,
+      backgroundColor: AppColors.surface,
       iconTheme: WidgetStateProperty.resolveWith(
         (states) => IconThemeData(color: _navColor(states)),
       ),

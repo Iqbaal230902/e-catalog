@@ -161,25 +161,15 @@ class _ProductList extends StatelessWidget {
   final List<Product> products;
 
   @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.card);
-    return DecoratedSliver(
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: radius,
-        border: Border.all(color: context.colors.outline),
+  Widget build(BuildContext context) => SliverList.separated(
+    itemCount: products.length,
+    separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+    itemBuilder: (context, i) => AppCard(
+      padding: EdgeInsets.zero,
+      child: ProductTile(
+        product: products[i],
+        onTap: () => context.push(Routes.product(products[i].id)),
       ),
-      sliver: SliverList.separated(
-        itemCount: products.length,
-        separatorBuilder: (_, _) => const Divider(),
-        itemBuilder: (context, i) => Material(
-          type: MaterialType.transparency,
-          child: ProductTile(
-            product: products[i],
-            onTap: () => context.push(Routes.product(products[i].id)),
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

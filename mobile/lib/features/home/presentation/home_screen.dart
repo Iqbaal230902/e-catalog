@@ -16,6 +16,7 @@ class HomeScreen extends ConsumerWidget {
         .length;
     final failed = ref.watch(failedProvider).length;
     return AppPage(
+      greeting: S.hello(ref.watch(accountProvider)?.name ?? ''),
       title: ref.watch(warungNameProvider),
       isRefreshing: home.value?.isRefreshing ?? false,
       onRefresh: () async {
@@ -73,46 +74,52 @@ class HomeScreen extends ConsumerWidget {
         LoadedView(
           value: home,
           onRetry: () => ref.invalidate(homeProvider),
-          builder: (summary) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SalesCard(home: summary, isOwner: isOwner),
-              const SectionTitle(S.needsAttention),
-              if (summary.isCalm)
-                const Muted(S.allSafe)
-              else
-                _Attention(summary),
-            ],
-          ),
+          builder: (summary) => _SalesCard(home: summary, isOwner: isOwner),
         ),
         const SizedBox(height: AppSpace.lg),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (isOwner) ...[
-                const Expanded(
-                  child: _Shortcut(
-                    icon: Icons.sell_outlined,
-                    label: S.pricesTitle,
-                    route: Routes.prices,
-                  ),
-                ),
-                const SizedBox(width: AppSpace.md),
-              ],
-              const Expanded(
-                child: _Shortcut(
-                  icon: Icons.checklist,
-                  label: S.restockTitle,
-                  route: Routes.restock,
-                ),
-              ),
-            ],
-          ),
-        ),
+        _Menu([
+          const (Icons.point_of_sale, Tone.good, S.recordSell, Routes.sell),
+          if (ref.watch(accountProvider)?.canPurchase ?? false)
+            const (
+              Icons.move_to_inbox,
+              Tone.info,
+              S.recordPurchase,
+              Routes.purchase,
+            ),
+          if (isOwner)
+            const (
+              Icons.sell_outlined,
+              Tone.warning,
+              S.pricesTitle,
+              Routes.prices,
+            ),
+          const (Icons.checklist, Tone.accent, S.restockTitle, Routes.restock),
+        ]),
+        if (home.value?.data case final summary?) ...[
+          const SectionTitle(S.needsAttention),
+          if (summary.isCalm) const Muted(S.allSafe) else _Attention(summary),
+        ],
       ],
     );
   }
+}
+
+typedef _MenuItem = (IconData, Tone, String, String);
+
+/// Satu baris ikon, supaya terlihat tanpa menggulir.
+class _Menu extends StatelessWidget {
+  const _Menu(this.items);
+
+  final List<_MenuItem> items;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(AppSpace.xs),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [for (final item in items) Expanded(child: _Shortcut(item))],
+    ),
+  );
 }
 
 class _Attention extends StatelessWidget {
@@ -166,61 +173,104 @@ class _SalesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profit = home.grossProfit;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  isOwner ? S.salesToday : S.mySalesToday,
-                  style: context.text.titleMedium,
+    final color = context.colors.onPrimary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: context.status.hero,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isOwner ? S.salesToday : S.mySalesToday,
+                    style: context.text.titleMedium?.copyWith(color: color),
+                  ),
                 ),
-              ),
-              const MoneyEye(),
-            ],
-          ),
-          PrivateMoney(home.sales, style: context.text.displaySmall),
-          const SizedBox(height: AppSpace.xs),
-          _MoneyLine(S.salesVsYesterday(home.salesCount), home.yesterday),
-          if (home.newDebt > 0) ...[
-            _MoneyLine(S.cashIn, home.cashIn),
-            _MoneyLine(S.newDebt, home.newDebt),
-          ],
-          if (profit != null) ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppSpace.sm),
-              child: Divider(),
+                MoneyEye(color: color),
+              ],
             ),
-            _MoneyLine(S.grossProfit, profit, isStrong: true),
+            PrivateMoney(
+              home.sales,
+              style: context.text.displaySmall?.copyWith(color: color),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            Wrap(
+              spacing: AppSpace.xs,
+              children: [
+                Text(
+                  S.salesVsYesterday(home.salesCount),
+                  style: context.text.bodySmall?.copyWith(color: color),
+                ),
+                PrivateMoney(
+                  home.yesterday,
+                  style: context.text.bodySmall?.copyWith(color: color),
+                ),
+              ],
+            ),
+            if (profit != null || home.newDebt > 0) ...[
+              const SizedBox(height: AppSpace.md),
+              _HeroPanel([
+                if (profit != null) (S.grossProfit, profit),
+                if (home.newDebt > 0) ...[
+                  (S.cashIn, home.cashIn),
+                  (S.newDebt, home.newDebt),
+                ],
+              ]),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-class _MoneyLine extends StatelessWidget {
-  const _MoneyLine(this.label, this.value, {this.isStrong = false});
+/// Rincian di bidang yang sedikit lebih gelap di dalam kartu penjualan.
+class _HeroPanel extends StatelessWidget {
+  const _HeroPanel(this.rows);
 
-  final String label;
-  final int value;
-  final bool isStrong;
+  final List<(String, int)> rows;
 
   @override
   Widget build(BuildContext context) {
-    final style = isStrong
-        ? context.text.titleMedium
-        : context.text.bodySmall?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          );
-    return Wrap(
-      spacing: AppSpace.xs,
-      children: [
-        Text(label, style: style),
-        PrivateMoney(value, style: style),
-      ],
+    final color = context.colors.onPrimary;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.shadow.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(AppRadius.button),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.md,
+          vertical: AppSpace.sm,
+        ),
+        child: Column(
+          spacing: AppSpace.xs,
+          children: [
+            for (final (label, value) in rows)
+              Row(
+                spacing: AppSpace.sm,
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: context.text.bodySmall?.copyWith(color: color),
+                    ),
+                  ),
+                  PrivateMoney(
+                    value,
+                    style: context.text.titleMedium?.copyWith(color: color),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -245,8 +295,8 @@ class _AttentionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      minTileHeight: AppSize.primaryButton,
-      leading: Icon(icon, color: tone.foreground(context)),
+      minTileHeight: 68,
+      leading: ToneIcon(icon, tone),
       title: Wrap(
         spacing: AppSpace.sm,
         children: [
@@ -263,27 +313,31 @@ class _AttentionRow extends StatelessWidget {
 }
 
 class _Shortcut extends StatelessWidget {
-  const _Shortcut({
-    required this.icon,
-    required this.label,
-    required this.route,
-  });
+  const _Shortcut(this.item);
 
-  final IconData icon;
-  final String label;
-  final String route;
+  final _MenuItem item;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
+    final (icon, tone, label, route) = item;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.button),
       onTap: () => context.push(route),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: context.colors.primary),
-          const SizedBox(height: AppSpace.sm),
-          Text(label, style: context.text.titleMedium),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+        child: Column(
+          spacing: AppSpace.sm,
+          children: [
+            ToneIcon(icon, tone),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
