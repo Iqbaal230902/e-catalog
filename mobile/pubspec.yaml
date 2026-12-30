@@ -38,6 +38,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/images/
     # Foto bawaan barang umum. Sumber dan lisensinya di CREDITS.txt.
     - assets/products/
   fonts:

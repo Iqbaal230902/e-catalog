@@ -105,6 +105,11 @@ abstract final class S {
   // Akun
   static const welcomeTagline =
       'Catat stok dan kasbon warung, tetap jalan tanpa sinyal.';
+  static const welcome = 'Selamat datang!';
+  static const loginToContinue = 'Masuk untuk melanjutkan';
+  static const noAccount = 'Belum punya akun?';
+  static const showPin = 'Tampilkan PIN';
+  static const hidePin = 'Sembunyikan PIN';
   static const registerWarung = 'Daftar Warung';
   static const login = 'Masuk';
   static const logout = 'Keluar';

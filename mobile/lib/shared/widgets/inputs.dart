@@ -25,6 +25,8 @@ class LabeledField extends StatelessWidget {
     this.errorText,
     this.maxLength,
     this.trailing,
+    this.icon,
+    this.isPinVisible = false,
     super.key,
   }) : assert(controller == null || initialValue == null);
 
@@ -45,6 +47,10 @@ class LabeledField extends StatelessWidget {
   /// Tombol di dalam kolom, misalnya pemindai.
   final Widget? trailing;
 
+  /// Ikon di awal kolom.
+  final IconData? icon;
+  final bool isPinVisible;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -60,7 +66,7 @@ class LabeledField extends StatelessWidget {
               controller: controller,
               initialValue: initialValue,
               onChanged: onChanged,
-              obscureText: isPin,
+              obscureText: isPin && !isPinVisible,
               maxLength: isPin ? 6 : maxLength,
               keyboardType:
                   keyboardType ??
@@ -81,6 +87,7 @@ class LabeledField extends StatelessWidget {
                 counterText: '',
                 prefixText: isMoney ? S.moneyPrefix : null,
                 suffixText: suffix,
+                prefixIcon: icon == null ? null : Icon(icon),
                 suffixIcon: trailing,
               ),
             ),

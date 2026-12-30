@@ -112,8 +112,14 @@ class MoreScreen extends ConsumerWidget {
               minTileHeight: AppSize.primaryButton,
               leading: Icon(Icons.info_outline, color: context.colors.primary),
               title: const Text(S.licenses),
-              onTap: () =>
-                  showLicensePage(context: context, applicationName: S.appName),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: S.appName,
+                applicationIcon: Image.asset(
+                  'assets/images/logo.webp',
+                  width: 160,
+                ),
+              ),
             ),
             ListTile(
               minTileHeight: AppSize.primaryButton,

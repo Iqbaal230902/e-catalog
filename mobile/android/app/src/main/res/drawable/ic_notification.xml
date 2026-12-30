@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon kecil di bilah status: Android hanya memakai bentuknya, bukan warnanya. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M4,3h16v2H4zM4,6h16l1.5,6v2H20v7h-6v-7H4v0H2.5v-2zM4,15h2v4h6v-4h2v6H4z" />
+</vector>

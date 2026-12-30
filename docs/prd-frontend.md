@@ -17,7 +17,7 @@ Situasi pemakaian: warung ramai, tangan basah atau memegang plastik, layar terke
 
 ## 2. Sistem visual
 
-Arah: modern, bersih, cerah. Latar putih kehijauan, hijau segar sebagai warna utama, kartu putih membulat dengan bayangan tipis, dan foto barang yang menonjol. Kuning kunyit dan merah hanya untuk hal yang perlu perhatian. Gradasi hanya di kartu angka utama (Beranda, Kasbon, Laporan), tombol Catat, dan layar sambutan.
+Arah: modern, bersih, cerah. Latar putih kehijauan, hijau segar sebagai warna utama, kartu putih membulat dengan bayangan tipis, dan foto barang yang menonjol. Kuning kunyit dan merah hanya untuk hal yang perlu perhatian. Gradasi hanya di kartu angka utama (Beranda, Kasbon, Laporan), dan tombol Catat.
 
 ### 2.1 Warna (tema terang)
 
@@ -156,6 +156,8 @@ Tombol simpan menampilkan proses di dalam tombol dan tidak bisa ditekan dua kali
 ## 6. Layar
 
 ### 6.1 Masuk dan daftar (F01)
+
+**Sambutan dan Masuk:** ilustrasi warung beratap hijau di atas, isi di dalam kartu putih yang menumpang di bawahnya. Masuk memakai nomor HP dan PIN; ikon mata menampilkan PIN. Logo dan ikon Play Store ada di `docs/logo/`.
 
 **Daftar Warung**, dua langkah: (1) nama warung, nama pemilik, zona waktu; (2) nomor HP dan PIN, diulang sekali. Zona waktu ditebak dari HP, bisa diganti lewat WIB / WITA / WIT.
 
