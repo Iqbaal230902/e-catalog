@@ -1,6 +1,7 @@
 import '../../../shared/ui.dart';
 import '../data/session.dart';
 import '../domain/credentials.dart';
+import 'auth_scene.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -85,16 +86,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_isBusy) setState(() => _step = 1);
       },
-      child: AppPage(
+      child: AuthScene(
         key: ValueKey(_step),
-        title: S.registerWarung,
-        bottom: PrimaryButton(
-          label: isFirst ? S.next : S.finishRegister,
-          isBusy: _isBusy,
-          onPressed: isFirst ? _next : _submit,
-        ),
         children: [
-          Muted(S.registerStep(_step)),
+          Text(
+            S.registerWarung,
+            textAlign: TextAlign.center,
+            style: context.text.titleLarge,
+          ),
+          Muted(S.registerStep(_step), textAlign: TextAlign.center),
           const SizedBox(height: AppSpace.sm),
           LinearProgressIndicator(value: _step / 2),
           const SizedBox(height: AppSpace.xl),
@@ -134,6 +134,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               wrap: true,
               onSelected: (zone) => setState(() => _zone = zone),
             ),
+            const SizedBox(height: AppSpace.sm),
           ] else ...[
             LabeledField(
               label: S.phone,
@@ -160,6 +161,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               onChanged: (value) => _repeat = value,
             ),
           ],
+          const SizedBox(height: AppSpace.sm),
+          PrimaryButton(
+            label: isFirst ? S.next : S.finishRegister,
+            isBusy: _isBusy,
+            onPressed: isFirst ? _next : _submit,
+          ),
         ],
       ),
     );

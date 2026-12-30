@@ -6,6 +6,7 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AuthScene(
+    showsSky: true,
     children: [
       const SizedBox(height: AppSpace.sm),
       Text(

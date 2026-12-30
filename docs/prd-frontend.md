@@ -157,7 +157,7 @@ Tombol simpan menampilkan proses di dalam tombol dan tidak bisa ditekan dua kali
 
 ### 6.1 Masuk dan daftar (F01)
 
-**Sambutan dan Masuk:** ilustrasi warung beratap hijau di atas, isi di dalam kartu putih yang menumpang di bawahnya. Masuk memakai nomor HP dan PIN; ikon mata menampilkan PIN. Logo dan ikon Play Store ada di `docs/logo/`.
+**Sambutan, Masuk, dan Daftar:** pemandangan warung satu layar penuh sebagai latar, isi di dalam kartu putih yang mengambang di bagian bawah. Latar diam; kartunya yang bergulir saat keyboard terbuka. Masuk memakai nomor HP dan PIN; ikon mata menampilkan PIN. Logo dan ikon Play Store ada di `docs/logo/`.
 
 **Daftar Warung**, dua langkah: (1) nama warung, nama pemilik, zona waktu; (2) nomor HP dan PIN, diulang sekali. Zona waktu ditebak dari HP, bisa diganti lewat WIB / WITA / WIT.
 
