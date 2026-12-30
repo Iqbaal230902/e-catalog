@@ -1,14 +1,6 @@
 import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client.js';
-import { name, pageQuery, uuid } from '../../lib/validation.js';
-
-/** Angka desimal sebagai string, sesuai kontrak. Angka JSON biasa ditolak. */
-const decimal = (scale: number, max: string, message: string, allowZero: boolean) =>
-  z
-    .string(message)
-    .regex(new RegExp(`^\\d{1,9}(\\.\\d{1,${scale}})?$`), message)
-    .transform((value) => new Prisma.Decimal(value))
-    .refine((value) => value.lte(max) && (allowZero || value.gt(0)), message);
+import { decimal, instant, localDay, name, pageQuery, queryFlag, uuid } from '../../lib/validation.js';
 
 const sellPrice = z.int('Isi harga jual').min(0, 'Isi harga jual').max(100_000_000, 'Harga jual terlalu besar');
 const minStock = decimal(3, '99999999', 'Batas menipis belum benar', true);
@@ -40,11 +32,7 @@ export const createProductSchema = z
       .strictObject({
         qty: decimal(3, '99999999', 'Angka stok belum benar', false),
         totalCost: z.int('Isi total modal').min(0, 'Isi total modal').max(2_000_000_000, 'Total modal terlalu besar'),
-        expiresOn: z.iso
-          .date('Tanggal belum benar')
-          .refine((date) => date >= '2000-01-01' && date <= '2100-12-31', 'Tanggal belum benar')
-          .nullable()
-          .default(null),
+        expiresOn: localDay.nullable().default(null),
       })
       .nullable()
       .default(null),
@@ -73,14 +61,8 @@ export const updateProductSchema = z
 
 export const listProductsSchema = z.strictObject({
   ...pageQuery,
-  updatedAfter: z.iso
-    .datetime('Waktu belum benar')
-    .transform((value) => new Date(value))
-    .optional(),
-  includeArchived: z
-    .enum(['true', 'false'])
-    .default('false')
-    .transform((value) => value === 'true'),
+  updatedAfter: instant.optional(),
+  includeArchived: queryFlag.default(false),
 });
 
 export const productCursorSchema = z.object({

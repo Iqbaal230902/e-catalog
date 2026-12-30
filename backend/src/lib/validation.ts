@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { z } from 'zod';
+import { Prisma } from '../../generated/prisma/client.js';
 import { invalidFields, notFound } from './errors.js';
 
 z.config(z.locales.id());
@@ -61,3 +62,31 @@ export const pageQuery = {
   limit: z.coerce.number().int().min(1).max(200).default(50),
 };
 
+
+/** Angka desimal sebagai string, sesuai kontrak. Angka JSON biasa ditolak. */
+export const decimal = (scale: number, max: string, message: string, allowZero: boolean) =>
+  z
+    .string(message)
+    .regex(new RegExp(`^\\d{1,9}(\\.\\d{1,${scale}})?$`), message)
+    .transform((value) => new Prisma.Decimal(value))
+    .refine((value) => value.lte(max) && (allowZero || value.gt(0)), message);
+
+export const note = z
+  .string()
+  .trim()
+  .max(255, 'Catatan maksimal 255 karakter')
+  .transform((value) => value || null)
+  .nullable()
+  .default(null);
+
+export const voidSchema = z.strictObject({
+  reason: z.string('Isi alasan').trim().min(3, 'Isi alasan').max(255, 'Alasan maksimal 255 karakter'),
+});
+
+export const instant = z.iso.datetime('Waktu belum benar').transform((value) => new Date(value));
+
+export const localDay = z.iso
+  .date('Tanggal belum benar')
+  .refine((date) => date >= '2000-01-01' && date <= '2100-12-31', 'Tanggal belum benar');
+
+export const queryFlag = z.enum(['true', 'false']).transform((value) => value === 'true');

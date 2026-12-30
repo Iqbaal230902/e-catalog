@@ -29,10 +29,16 @@ export async function inTransaction<T>(prisma: PrismaClient, fn: (tx: Tx) => Pro
         maxWait: 5_000,
       });
     } catch (error) {
-      if (!hasPrismaCode(error, 'P2034') || attempt >= MAX_DEADLOCK_RETRIES) throw error;
+      if (!isDeadlock(error) || attempt >= MAX_DEADLOCK_RETRIES) throw error;
       await sleep(20 + Math.random() * 80 * (attempt + 1));
     }
   }
+}
+
+/** Deadlock di raw SQL (penguncian baris) dilaporkan sebagai error umum dengan nomor MySQL 1213. */
+function isDeadlock(error: unknown): boolean {
+  if (hasPrismaCode(error, 'P2034')) return true;
+  return hasPrismaCode(error, 'P2010') && error instanceof Error && /\b1213\b|deadlock/i.test(`${error.message} ${JSON.stringify((error as { meta?: unknown }).meta)}`);
 }
 
 function hasPrismaCode(error: unknown, code: string): boolean {

@@ -162,8 +162,8 @@ Baris lama tidak dihapus. Sistem membuat movement pembalik (`isReversal = true`)
 
 1. Tutup minus dulu: `c = min(R, max(0, −S))`, movement `+c` tanpa batch.
 2. Sisanya dikembalikan ke batch asal menurut urutan FEFO, maksimal sebanyak yang dulu diambil dari tiap batch.
-3. Jika masih ada sisa (dulu keluar saat minus), buat batch baru dengan `receivedAt` = sekarang.
-4. `avgCost` tidak berubah.
+3. Jika masih ada sisa (dulu keluar saat minus), buat batch baru dengan `receivedAt` = sekarang. Untuk barang segar, kedaluwarsanya dihitung dari hari ini.
+4. `avgCost` tidak berubah. Barang yang sudah diarsipkan otomatis aktif lagi, supaya stoknya tidak tersembunyi.
 5. Jika penjualan itu memuat kasbon, saldo pelanggan dikurangi `debtAmount` dalam transaksi database yang sama.
 
 **`PURCHASE`.** Hanya boleh jika, untuk semua barang di dalamnya, movement terakhir masih milik transaksi ini. Selain itu `STOCK_MOVED`.

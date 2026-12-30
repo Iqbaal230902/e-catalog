@@ -17,6 +17,8 @@ import { LocalFileStorage } from './modules/files/storage.js';
 import { healthRoutes } from './modules/health/routes.js';
 import { productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
+import { transactionRoutes } from './modules/transactions/routes.js';
+import { TransactionService } from './modules/transactions/service.js';
 
 export interface AppConfig {
   jwtSecret: string;
@@ -84,6 +86,7 @@ export function createApp({ prisma, logger, config }: AppDeps): Express {
   api.use(requirePinChanged);
   api.use('/categories', categoryRoutes(new CategoryService(prisma)));
   api.use('/products', productRoutes(new ProductService(prisma, new LocalFileStorage(config.uploadDir), config.publicUrl)));
+  api.use('/transactions', transactionRoutes(new TransactionService(prisma)));
 
   app.use('/api/v1', api);
   // Nama file acak dan tidak pernah dipakai ulang, jadi aman disimpan di cache selamanya.
