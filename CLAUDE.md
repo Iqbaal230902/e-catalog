@@ -45,6 +45,7 @@ Perubahan model data atau endpoint **ditulis di dokumen dulu, baru di kode**, da
 ├── schema.md
 ├── api-contract.md
 ├── docs/
+│   ├── layar.md            # panduan layar, gambarnya di layar/
 │   ├── prd-backend.md
 │   └── prd-frontend.md
 ├── backend/
