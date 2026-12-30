@@ -78,6 +78,9 @@ npm run build && npm start
 npm run lint && npm run typecheck && npm test # tes memakai MySQL di TEST_DATABASE_URL
 npm run build && npm run check:stock          # periksa invarian I1–I8
 npm run build && npm run admin:reset-pin -- <nomor HP pemilik>
+npm run test:load                             # uji beban di TEST_DATABASE_URL, ±1 menit
+npm run build && npm run db:backup            # ke BACKUP_DIR, disimpan 14 hari
+RESTORE_DATABASE_URL=<kosong> npm run db:restore -- <file.sql.gz>
 npx prisma migrate deploy                     # staging / production
 
 # Mobile (dari mobile/). Versi Flutter dikunci di .fvmrc: jalankan lewat `fvm flutter` / `fvm dart`

@@ -345,7 +345,7 @@ Label di aplikasi memakai "laba kotor", bukan "untung bersih", karena listrik, s
 - **Kecepatan:** p95 `POST /transactions/*` ≤ 500 ms untuk 10 item; laporan 31 hari ≤ 1 detik, dengan 5.000 barang dan 100.000 transaksi.
 - **Keamanan:** HTTPS wajib, `helmet`, body JSON maks 256 KB, rahasia di environment variable, akun database aplikasi tanpa hak `DROP`. `NODE_ENV` wajib diisi; tanpa itu server tidak mau berjalan.
 - **Log:** JSON dengan `requestId`, `userId`, `warungId`, durasi, dan kode error. PIN, token, nomor HP, dan nama pelanggan disamarkan.
-- **Backup:** harian, disimpan 14 hari. Pemulihan diuji sebelum rilis dan setiap tiga bulan.
+- **Backup:** harian lewat `npm run db:backup`, disimpan 14 hari. `npm run db:restore` memulihkan ke database kosong lalu memeriksa I1–I8. Pemulihan diuji sebelum rilis dan setiap tiga bulan.
 - **Versi aplikasi:** `MIN_APP_VERSION` di environment. Di bawahnya dibalas `APP_OUTDATED`.
 - **Pekerjaan terjadwal harian:** hapus refresh token yang kedaluwarsa lebih dari 7 hari, dan jalankan `check:stock`. Jika invarian rusak, catat log tingkat error.
 

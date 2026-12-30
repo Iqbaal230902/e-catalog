@@ -236,20 +236,26 @@ export class ReportService {
       productName: string;
       baseUnit: string;
     };
+    // Dijumlahkan dulu menurut transaksi di rentang ini. Kalau urutannya diserahkan ke MySQL,
+    // ia mulai dari semua barang dan membaca seluruh riwayatnya.
     const rows = await this.prisma.$queryRaw<ReportRow[]>`
       SELECT p.id AS productId, p.name AS productName, u.name AS baseUnit,
-        SUM(IF(t.type = 'SALE', i.qtyBase, 0)) AS qtySold,
-        SUM(IF(t.type = 'SALE', i.subtotal, 0)) AS salesAmount,
-        SUM(IF(t.type = 'SALE', i.subtotal - i.costTotal, 0)) AS grossProfit,
-        SUM(IF(t.type = 'WASTE', i.qtyBase, 0)) AS wasteQty,
-        SUM(IF(t.type = 'WASTE', i.costTotal, 0)) AS wasteCost
-      FROM StockTransaction t
-        JOIN StockTransactionItem i ON i.transactionId = t.id
-        JOIN Product p ON p.id = i.productId
+        r.qtySold, r.salesAmount, r.grossProfit, r.wasteQty, r.wasteCost
+      FROM (
+        SELECT i.productId,
+          SUM(IF(t.type = 'SALE', i.qtyBase, 0)) AS qtySold,
+          SUM(IF(t.type = 'SALE', i.subtotal, 0)) AS salesAmount,
+          SUM(IF(t.type = 'SALE', i.subtotal - i.costTotal, 0)) AS grossProfit,
+          SUM(IF(t.type = 'WASTE', i.qtyBase, 0)) AS wasteQty,
+          SUM(IF(t.type = 'WASTE', i.costTotal, 0)) AS wasteCost
+        FROM StockTransaction t
+          STRAIGHT_JOIN StockTransactionItem i ON i.transactionId = t.id
+        WHERE t.warungId = ${warungId} AND t.status = 'POSTED' AND t.type IN ('SALE', 'WASTE')
+          AND t.occurredAt >= ${startOfDay(from, timezone)} AND t.occurredAt < ${startOfDay(to, timezone, 1)}
+        GROUP BY i.productId
+      ) r
+        JOIN Product p ON p.id = r.productId
         JOIN ProductUnit u ON u.productId = p.id AND u.isBase = TRUE
-      WHERE t.warungId = ${warungId} AND t.status = 'POSTED' AND t.type IN ('SALE', 'WASTE')
-        AND t.occurredAt >= ${startOfDay(from, timezone)} AND t.occurredAt < ${startOfDay(to, timezone, 1)}
-      GROUP BY p.id, p.name, u.name
       ORDER BY ${order}, p.name, p.id
       LIMIT ${limit + 1} OFFSET ${offset}`;
     const qty = (value: Prisma.Decimal) => new Prisma.Decimal(value).toFixed(3);

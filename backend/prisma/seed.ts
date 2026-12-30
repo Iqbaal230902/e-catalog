@@ -1,8 +1,6 @@
 /**
  * Data contoh untuk pengembangan: satu warung, OWNER, STAFF, 30 barang, 5 pelanggan.
- *
- * Kasbon ditulis langsung ke tabel karena DebtService baru dibuat di Sprint 3.
- * Setelah itu, ganti createCustomer agar memakainya.
+ * Stok dan saldo kasbon tetap lewat StockService dan DebtLedger, sama seperti di aplikasi.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
@@ -11,6 +9,7 @@ import { parseDatabaseEnv } from '../src/env.js';
 import { createPrisma } from '../src/lib/prisma.js';
 import { localDate } from '../src/lib/time.js';
 import { DEFAULT_CATEGORIES } from '../src/modules/categories/default-categories.js';
+import { DebtLedger } from '../src/modules/debts/ledger.js';
 import { StockService } from '../src/modules/stock/service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -140,10 +139,9 @@ async function createProduct(tx: Tx, seed: ProductSeed, ctx: { warungId: string;
 
 async function createCustomer(tx: Tx, seed: CustomerSeed, ctx: { warungId: string; ownerId: string }) {
   const { warungId, ownerId } = ctx;
-  const customerId = randomUUID();
-  await tx.customer.create({
+  let customer = await tx.customer.create({
     data: {
-      id: customerId,
+      id: randomUUID(),
       warungId,
       name: seed.name,
       phone: seed.phone ?? null,
@@ -151,35 +149,26 @@ async function createCustomer(tx: Tx, seed: CustomerSeed, ctx: { warungId: strin
       debtLimit: seed.debtLimit ?? null,
     },
   });
-
-  let balance = 0;
-  let debtSince: Date | null = null;
-  let lastPaymentAt: Date | null = null;
   for (const { type, amount, daysAgo: age } of seed.records) {
     const occurredAt = daysAgo(age);
     const record = await tx.debtRecord.create({
       data: {
         warungId,
-        customerId,
+        customerId: customer.id,
         type,
         clientRef: randomUUID(),
-        payloadHash: hash({ type, occurredAt, customerId, amount }),
+        payloadHash: hash({ type, occurredAt, customerId: customer.id, amount }),
         amount,
         occurredAt,
         createdById: ownerId,
       },
     });
-    const change = type === 'OPENING' ? amount : -amount;
-    const before = balance;
-    balance += change;
-    if (balance <= 0) debtSince = null;
-    else if (before <= 0) debtSince = occurredAt;
-    if (type === 'PAYMENT') lastPaymentAt = occurredAt;
-    await tx.debtEntry.create({
-      data: { customerId, debtRecordId: record.id, amount: change, balanceAfter: balance, occurredAt },
+    customer = await DebtLedger.post(tx, customer, {
+      amount: type === 'OPENING' ? amount : -amount,
+      source: { debtRecordId: record.id },
+      occurredAt,
     });
   }
-  await tx.customer.update({ where: { id: customerId }, data: { debtBalance: balance, debtSince, lastPaymentAt } });
 }
 
 async function main() {

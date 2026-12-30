@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:stock": "node --env-file-if-exists=.env dist/src/scripts/check-stock.js",
-    "admin:reset-pin": "node --env-file-if-exists=.env dist/src/scripts/admin-reset-pin.js"
+    "admin:reset-pin": "node --env-file-if-exists=.env dist/src/scripts/admin-reset-pin.js",
+    "test:load": "tsx --env-file=.env tests/load/load-test.ts",
+    "db:backup": "node --env-file-if-exists=.env dist/src/scripts/backup.js",
+    "db:restore": "node --env-file-if-exists=.env dist/src/scripts/restore.js"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
