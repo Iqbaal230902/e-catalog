@@ -72,6 +72,10 @@ String formatDay(DateTime date) => switch (daysBetween(date, DateTime.now())) {
 String formatDate(DateTime date) =>
     '${date.day} ${_months[date.month - 1]} ${date.year}';
 
+/// `24 Des`
+String formatShortDate(DateTime date) =>
+    '${date.day} ${_months[date.month - 1]}';
+
 /// `Hari ini 08.15`, `Kemarin 17.02`, atau `24 Des 2026`.
 String formatWhen(DateTime time) => daysBetween(time, DateTime.now()) <= 1
     ? '${formatDay(time)} ${formatClock(time)}'

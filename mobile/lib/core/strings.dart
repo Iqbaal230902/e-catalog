@@ -378,7 +378,31 @@ abstract final class S {
   static const reportSorts = ['Omzet', 'Laba', 'Terbuang'];
   static const revenue = 'Omzet';
   static const cashDiffers = 'Selisihnya karena ada kasbon.';
-  static const salesPerDay = 'Omzet per hari';
+  static const seeRecap = 'Lihat rekap laba';
+  static const profitRecap = 'Rekap laba kotor';
+  static const comparing = 'Membandingkan…';
+  static const profitSame = 'Laba sama seperti sebelumnya';
+  static String profitUp(String amount) => 'Laba naik $amount';
+  static String profitDown(String amount) => 'Laba turun $amount';
+  static String previousProfit(int days, String amount) =>
+      days == 1 ? 'Sehari sebelumnya $amount' : '$days hari sebelumnya $amount';
+  static String nothingToCompare(int days) => days == 1
+      ? 'Sehari sebelumnya tidak ada penjualan'
+      : 'Belum ada penjualan di $days hari sebelumnya';
+  static String profitYesterday(String amount) => 'Laba kemarin $amount';
+  static String profitSoFar(String amount) =>
+      'Hari ini sampai sekarang $amount';
+  static const averageProfit = 'Rata-rata laba per hari jualan';
+  static const bestDay = 'Hari paling untung';
+  static String profitPerTenThousand(String amount) =>
+      'Dari tiap penjualan Rp10.000, labanya sekitar $amount.';
+  static String lossPerTenThousand(String amount) =>
+      'Dari tiap penjualan Rp10.000, ruginya sekitar $amount.';
+  static const chartPerDay = 'Grafik per hari';
+  static const chartValues = ['Laba', 'Omzet'];
+  static const profitDetails = 'Rincian laba';
+  static const noSales = 'Tidak ada penjualan';
+  static String revenueOf(String amount) => 'Omzet $amount';
   static const losses = 'Kerugian';
   static const opnameDifference = 'Selisih opname';
   static const debtWrittenOff = 'Utang dihapus';

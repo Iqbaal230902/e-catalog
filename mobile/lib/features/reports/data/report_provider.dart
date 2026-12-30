@@ -3,8 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format/format.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/sync/cached_api.dart';
+import '../domain/recap.dart';
 
 typedef ReportRange = ({DateTime from, DateTime to});
+
+/// Rentang sama panjang tepat sebelumnya, untuk pembanding.
+ReportRange previousRange(ReportRange range) {
+  final days = daysBetween(range.from, range.to) + 1;
+  DateTime back(DateTime date) =>
+      DateTime(date.year, date.month, date.day - days);
+  return (from: back(range.from), to: back(range.to));
+}
 
 class Report {
   Report.fromJson(Json json)
@@ -25,6 +34,7 @@ class Report {
           (
             date: DateTime.parse(item['date'] as String),
             sales: item['salesAmount'] as int,
+            profit: item['grossProfit'] as int,
           ),
       ];
 
@@ -37,7 +47,7 @@ class Report {
   final int writeOff;
   final int net;
   final List<({String reason, int cost})> waste;
-  final List<({DateTime date, int sales})> days;
+  final List<DayTotal> days;
 
   bool get isEmpty =>
       salesCount == 0 &&

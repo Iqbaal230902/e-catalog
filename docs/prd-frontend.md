@@ -207,7 +207,8 @@ Lupa PIN: penjaga diminta menghubungi pemilik; pemilik diarahkan ke kontak bantu
 - Ikon mata menyembunyikan angka uang, karena layar sering terlihat pembeli. Pilihan ini diingat.
 - Menu cepat tetap tampil walau ringkasan belum bisa dimuat. "Barang Masuk" mengikuti izin penjaga.
 - Di bawah omzet ada baris "Uang masuk Rp425.000 · Kasbon baru Rp62.000" jika hari itu ada kasbon.
-- STAFF: tanpa laba, tanpa total kasbon, dan tanpa "Harga Hari Ini". Judul kartu menjadi "Penjualan saya hari ini".
+- OWNER: "Lihat rekap laba" di kartu penjualan membuka Laporan.
+- STAFF: tanpa laba, tanpa "Lihat rekap laba", tanpa total kasbon, dan tanpa "Harga Hari Ini". Judul kartu menjadi "Penjualan saya hari ini".
 - Tidak ada yang perlu perhatian: "Semua stok aman."
 - "Habis atau menipis" (`out` + `low`) membuka Daftar Belanja.
 
@@ -471,7 +472,10 @@ Setiap angka langsung disimpan ke server, jadi bisa dilanjutkan nanti. Jika siny
 ### 6.11 Laporan (F10)
 
 - Pilihan rentang: Hari ini, 7 hari, 30 hari, pilih tanggal (maks 92 hari).
-- Urutan isi: omzet dan laba kotor; uang masuk (tunai + bayar kasbon) dan kasbon baru; grafik batang per hari; kerugian menurut alasan; laba setelah kerugian; 10 barang teratas (tab Omzet / Laba / Terbuang).
+- Urutan isi: omzet dan laba kotor; uang masuk (tunai + bayar kasbon) dan kasbon baru; rekap laba kotor; grafik batang per hari (Laba / Omzet, awalnya Laba); rincian laba; kerugian menurut alasan; laba setelah kerugian; 10 barang teratas (tab Omzet / Laba / Terbuang).
+- **Rekap laba kotor** ditulis dalam kalimat: "Laba naik Rp120.000 · 7 hari sebelumnya Rp550.000", rata-rata laba per hari jualan (hari tanpa penjualan tidak dihitung), hari paling untung, dan "Dari tiap penjualan Rp10.000, labanya sekitar Rp2.400". Pembandingnya rentang sama panjang tepat sebelumnya, diambil dengan `/reports/summary` kedua. Untuk "Hari ini" hanya menampilkan laba kemarin tanpa kata naik/turun, karena harinya belum selesai. Jika pembanding gagal dimuat, bagian itu disembunyikan.
+- **Rincian laba:** per hari untuk rentang sampai 14 hari, per 7 hari untuk yang lebih panjang; terbaru di atas. Grafik dan rincian tidak tampil untuk rentang satu hari.
+- Hari rugi: batang turun ke bawah garis dan berwarna merah.
 - Ketuk batang untuk melihat angkanya. Grafik punya versi teks untuk pembaca layar.
 - Jika omzet dan uang masuk berbeda, beri penjelasan singkat: "Selisihnya karena ada kasbon."
 - Keterangan tetap: "Belum dikurangi listrik, sewa, dan gaji."

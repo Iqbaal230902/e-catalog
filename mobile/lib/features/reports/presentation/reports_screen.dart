@@ -1,6 +1,7 @@
 import '../../../shared/ui.dart';
 import '../../history/presentation/history_screen.dart';
 import '../data/report_provider.dart';
+import 'recap_card.dart';
 import 'sales_chart.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
@@ -16,6 +17,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   int _choice = 1;
   late ReportRange _range = _lastDays(7);
   TopSort _sort = TopSort.amount;
+  bool _chartsProfit = true;
 
   ReportRange _lastDays(int days) {
     final today = DateUtils.dateOnly(DateTime.now());
@@ -86,8 +88,23 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           const SizedBox(height: AppSpace.sm),
           const Muted(S.cashDiffers),
         ],
-        const SectionTitle(S.salesPerDay),
-        AppCard(child: SalesChart(days: report.days)),
+        const SectionTitle(S.profitRecap),
+        RecapCard(report: report, range: _range),
+        if (report.days.length > 1) ...[
+          const SectionTitle(S.chartPerDay),
+          ChoiceChips(
+            options: S.chartValues,
+            selected: S.chartValues[_chartsProfit ? 0 : 1],
+            onSelected: (value) =>
+                setState(() => _chartsProfit = value == S.chartValues.first),
+          ),
+          const SizedBox(height: AppSpace.sm),
+          AppCard(
+            child: SalesChart(days: report.days, showsProfit: _chartsProfit),
+          ),
+          const SectionTitle(S.profitDetails),
+          PeriodList(days: report.days),
+        ],
         const SectionTitle(S.losses),
         AppCard(
           child: Column(

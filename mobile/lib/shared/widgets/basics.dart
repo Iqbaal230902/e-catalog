@@ -494,6 +494,8 @@ class HeroCard extends StatelessWidget {
     this.caption,
     this.captionAmount,
     this.rows = const [],
+    this.actionLabel,
+    this.onAction,
     super.key,
   });
 
@@ -505,6 +507,8 @@ class HeroCard extends StatelessWidget {
   final String? caption;
   final int? captionAmount;
   final List<(String, int)> rows;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   Widget _money(int value, TextStyle? style) => isPrivate
       ? PrivateMoney(value, style: style)
@@ -574,6 +578,17 @@ class HeroCard extends StatelessWidget {
                 ),
               ),
             ],
+            if (actionLabel case final label?)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: color),
+                  onPressed: onAction,
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right),
+                  label: Text(label),
+                ),
+              ),
           ],
         ),
       ),

@@ -1,12 +1,18 @@
 import 'package:fl_chart/fl_chart.dart';
 
 import '../../../shared/ui.dart';
+import '../domain/recap.dart';
 
-/// Grafik batang omzet per hari. Ketuk batang untuk melihat angkanya.
+/// Grafik batang laba atau omzet per hari. Ketuk batang untuk melihat angkanya.
 class SalesChart extends StatelessWidget {
-  const SalesChart({required this.days, super.key});
+  const SalesChart({required this.days, required this.showsProfit, super.key});
 
-  final List<({DateTime date, int sales})> days;
+  final List<DayTotal> days;
+
+  /// `false` menampilkan omzet.
+  final bool showsProfit;
+
+  int _value(DayTotal day) => showsProfit ? day.profit : day.sales;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class SalesChart extends StatelessWidget {
     return Semantics(
       label: [
         for (final day in days)
-          '${formatLongDate(day.date)}: ${formatRupiah(day.sales)}',
+          '${formatLongDate(day.date)}: ${formatRupiah(_value(day))}',
       ].join('. '),
       child: ExcludeSemantics(
         child: SizedBox(
@@ -59,7 +65,7 @@ class SalesChart extends StatelessWidget {
                     fitInsideVertically: true,
                     getTooltipColor: (_) => context.colors.onSurface,
                     getTooltipItem: (group, _, _, _) => BarTooltipItem(
-                      formatRupiah(days[group.x].sales),
+                      formatRupiah(_value(days[group.x])),
                       context.text.bodySmall!.copyWith(
                         color: context.colors.surface,
                       ),
@@ -72,8 +78,11 @@ class SalesChart extends StatelessWidget {
                       x: i,
                       barRods: [
                         BarChartRodData(
-                          toY: day.sales.toDouble(),
-                          color: context.colors.primary,
+                          toY: _value(day).toDouble(),
+                          // Hari rugi turun ke bawah garis dan berwarna merah.
+                          color: _value(day) < 0
+                              ? context.colors.error
+                              : context.colors.primary,
                           width: barWidth,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(AppSpace.xs),

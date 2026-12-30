@@ -25,7 +25,7 @@ Saat sinyal putus, penjualan, barang masuk, rusak, dan bayar kasbon tetap bisa d
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="layar/04-beranda.webp" width="240" alt="Layar Beranda"><br><b>Beranda</b><br>Ringkasan hari ini, menu cepat, dan hal yang perlu diperhatikan. Ikon mata menyembunyikan angka uang dari pembeli.</td>
+    <td width="33%" valign="top"><img src="layar/04-beranda.webp" width="240" alt="Layar Beranda"><br><b>Beranda</b><br>Ringkasan hari ini, menu cepat, dan hal yang perlu diperhatikan. Ikon mata menyembunyikan angka uang dari pembeli. <b>Lihat rekap laba</b> membuka Laporan (pemilik).</td>
     <td width="33%" valign="top"><img src="layar/08-catat.webp" width="240" alt="Layar Catat"><br><b>Catat</b><br>Tombol <b>+</b> di tengah membuka empat pencatatan: jual, barang masuk, rusak/susut, dan bayar kasbon.</td>
   </tr>
 </table>
@@ -87,8 +87,14 @@ Saat sinyal putus, penjualan, barang masuk, rusak, dan bayar kasbon tetap bisa d
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="layar/20-laporan.webp" width="240" alt="Layar Laporan"><br><b>Laporan</b><br>Omzet, laba kotor, uang masuk, grafik harian, dan kerugian. Khusus pemilik.</td>
+    <td width="33%" valign="top"><img src="layar/20-laporan.webp" width="240" alt="Layar Laporan"><br><b>Laporan</b><br>Omzet dan laba kotor, lalu rekap singkat: laba naik atau turun, rata-rata per hari, dan hari paling untung. Khusus pemilik.</td>
+    <td width="33%" valign="top"><img src="layar/24-rekap-laba.webp" width="240" alt="Layar Grafik dan Rincian Laba"><br><b>Grafik dan Rincian Laba</b><br>Grafik laba atau omzet per hari, lalu rinciannya. Untuk 30 hari, rinciannya per minggu.</td>
     <td width="33%" valign="top"><img src="layar/22-karyawan.webp" width="240" alt="Layar Karyawan"><br><b>Karyawan</b><br>Tambah penjaga, atur ulang PIN, atau nonaktifkan akun. Khusus pemilik.</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="33%" valign="top"><img src="layar/23-lainnya.webp" width="240" alt="Layar Lainnya"><br><b>Lainnya</b><br>Pintu ke kasbon, laporan, opname, catatan yang belum terkirim, dan pengaturan. Isinya mengikuti peran.</td>
   </tr>
 </table>

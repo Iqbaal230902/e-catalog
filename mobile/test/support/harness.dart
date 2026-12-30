@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:stokwarung/core/format/format.dart';
 import 'package:stokwarung/app.dart';
 import 'package:stokwarung/core/db/app_database.dart';
 import 'package:stokwarung/core/network/api_client.dart';
@@ -374,7 +375,10 @@ FakeServer warungServer({String role = 'OWNER'}) {
         'salesAmount': 2740000,
         'salesCount': 251,
         'cogs': 2070000,
-        'grossProfit': 670000,
+        // Rentang pembanding lebih rendah, supaya terlihat naik.
+        'grossProfit': r.query['to'] == isoDate(DateTime.now())
+            ? 670000
+            : 550000,
         'wasteCost': 86000,
         'adjustmentCost': 15000,
         'writeOffAmount': 20000,
@@ -393,7 +397,7 @@ FakeServer warungServer({String role = 'OWNER'}) {
             {
               'date': '2026-12-$day',
               'salesAmount': day * 10000,
-              'grossProfit': 0,
+              'grossProfit': day * 2000,
               'wasteCost': 0,
             },
         ],

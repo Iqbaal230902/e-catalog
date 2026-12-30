@@ -184,6 +184,8 @@ class _SalesCard extends StatelessWidget {
         (S.newDebt, home.newDebt),
       ],
     ],
+    actionLabel: isOwner ? S.seeRecap : null,
+    onAction: () => context.push(Routes.reports),
   );
 }
 
