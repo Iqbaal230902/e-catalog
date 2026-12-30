@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Prisma } from '../../../generated/prisma/client.js';
 import { decimal, instant, localDay, name, pageQuery, queryFlag, uuid } from '../../lib/validation.js';
 
-const sellPrice = z.int('Isi harga jual').min(0, 'Isi harga jual').max(100_000_000, 'Harga jual terlalu besar');
+export const sellPrice = z.int('Isi harga jual').min(0, 'Isi harga jual').max(100_000_000, 'Harga jual terlalu besar');
 const minStock = decimal(3, '99999999', 'Batas menipis belum benar', true);
 const freshDays = z.int().min(1, 'Masa segar 1–60 hari').max(60, 'Masa segar 1–60 hari').nullable();
 const factor = decimal(4, '100000', 'Isi harus lebih dari 0', false);

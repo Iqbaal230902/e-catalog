@@ -233,15 +233,17 @@ export function toAccount(user: UserWithWarung) {
   const { warung } = user;
   return {
     user: { id: user.id, name: user.name, phone: user.phone, role: user.role, mustChangePin: user.mustChangePin },
-    warung: {
-      id: warung.id,
-      name: warung.name,
-      address: warung.address,
-      timezone: warung.timezone,
-      staffCanPurchase: warung.staffCanPurchase,
-      staffCanChangePrice: warung.staffCanChangePrice,
-      staffCanGiveCredit: warung.staffCanGiveCredit,
-      expiryAlertDays: warung.expiryAlertDays,
-    },
+    warung: presentWarung(warung),
   };
 }
+
+export const presentWarung = (warung: Warung) => ({
+  id: warung.id,
+  name: warung.name,
+  address: warung.address,
+  timezone: warung.timezone,
+  staffCanPurchase: warung.staffCanPurchase,
+  staffCanChangePrice: warung.staffCanChangePrice,
+  staffCanGiveCredit: warung.staffCanGiveCredit,
+  expiryAlertDays: warung.expiryAlertDays,
+});

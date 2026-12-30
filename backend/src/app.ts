@@ -14,11 +14,21 @@ import { AccessTokens } from './modules/auth/tokens.js';
 import { categoryRoutes } from './modules/categories/routes.js';
 import { CategoryService } from './modules/categories/service.js';
 import { LocalFileStorage } from './modules/files/storage.js';
+import { customerRoutes, debtRecordRoutes } from './modules/customers/routes.js';
+import { CustomerService } from './modules/customers/service.js';
+import { DebtService } from './modules/debts/service.js';
 import { healthRoutes } from './modules/health/routes.js';
+import { opnameRoutes } from './modules/opnames/routes.js';
+import { OpnameService } from './modules/opnames/service.js';
+import { PriceService, priceRoutes } from './modules/products/prices.js';
 import { productRoutes } from './modules/products/routes.js';
 import { ProductService } from './modules/products/service.js';
+import { reportRoutes } from './modules/reports/routes.js';
+import { ReportService } from './modules/reports/service.js';
+import { SupplierService, supplierRoutes } from './modules/suppliers/index.js';
 import { transactionRoutes } from './modules/transactions/routes.js';
 import { TransactionService } from './modules/transactions/service.js';
+import { staffRoutes, WarungService, warungRoutes } from './modules/warung/index.js';
 
 export interface AppConfig {
   jwtSecret: string;
@@ -86,7 +96,17 @@ export function createApp({ prisma, logger, config }: AppDeps): Express {
   api.use(requirePinChanged);
   api.use('/categories', categoryRoutes(new CategoryService(prisma)));
   api.use('/products', productRoutes(new ProductService(prisma, new LocalFileStorage(config.uploadDir), config.publicUrl)));
+  api.use('/prices', priceRoutes(new PriceService(prisma)));
   api.use('/transactions', transactionRoutes(new TransactionService(prisma)));
+  const debts = new DebtService(prisma);
+  api.use('/customers', customerRoutes(new CustomerService(prisma), debts));
+  api.use('/debt-records', debtRecordRoutes(debts));
+  api.use('/suppliers', supplierRoutes(new SupplierService(prisma)));
+  const warung = new WarungService(prisma);
+  api.use('/warung', warungRoutes(warung));
+  api.use('/staff', staffRoutes(warung));
+  api.use('/opnames', opnameRoutes(new OpnameService(prisma)));
+  api.use(reportRoutes(new ReportService(prisma)));
 
   app.use('/api/v1', api);
   // Nama file acak dan tidak pernah dipakai ulang, jadi aman disimpan di cache selamanya.
