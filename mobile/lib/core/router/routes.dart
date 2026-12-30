@@ -23,6 +23,7 @@ abstract final class Routes {
   static const waste = '/waste';
   static String record(String id) => '/history/$id';
   static const debts = '/debts';
+  static const chooseDebtor = '/debts?bayar=ya';
   static const importDebts = '/debts/import';
   static String customer(String id) => '/debts/$id';
   static String payDebt(String id) => '/debts/$id/pay';

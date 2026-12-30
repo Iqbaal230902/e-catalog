@@ -302,9 +302,8 @@ class _CountPageState extends ConsumerState<_CountPage> {
                   Text(product.name, style: context.text.titleMedium),
                   const SizedBox(height: AppSpace.sm),
                   LabeledField(
-                    label: S.countedQty,
+                    label: S.countedQty(product.base.name),
                     isQty: true,
-                    suffix: product.base.name,
                     initialValue: switch (items[product.id]) {
                       final item? => editableQty(item.counted),
                       null => null,

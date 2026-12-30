@@ -348,7 +348,7 @@ abstract final class S {
   static const opnameTitle = 'Stok Opname';
   static const opnameReminder =
       'Pastikan HP penjaga sudah tersambung internet sebelum menghitung.';
-  static const countedQty = 'Jumlah di rak';
+  static String countedQty(String unit) => 'Jumlah di rak ($unit)';
   static const countFirst = 'Isi dulu, baru stok tercatat ditampilkan.';
   static String countMatches(String stock) => 'Tercatat $stock · cocok';
   static String countDiffers(String stock, bool isLess, String diff) =>
@@ -464,7 +464,7 @@ abstract final class S {
 
   // Menyimpan catatan
   static String savedOnPhone(String message) => '$message · di HP';
-  static String dataFrom(String when) => 'Data per $when.';
+  static String dataFrom(String when) => 'Data terakhir: $when.';
   static const stockShort = 'Stok tercatat kurang';
   static String stockShortLine(String name, String available, String wanted) =>
       '$name: tercatat $available, dicatat $wanted';

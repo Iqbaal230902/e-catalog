@@ -67,7 +67,7 @@ void main() {
     (S.recordSell, S.recordSell),
     (S.recordPurchase, S.recordPurchase),
     (S.recordWaste, S.recordWaste),
-    (S.recordDebtPayment, S.debtsTitle),
+    (S.recordDebtPayment, S.recordDebtPayment),
   ]) {
     testWidgets('Catat → $item, lalu kembali ke tab semula', (tester) async {
       await pumpApp(tester);

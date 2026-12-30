@@ -162,7 +162,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                     onChanged: (value) =>
                         setState(() => _query = value.trim().toLowerCase()),
                   ),
-                  if (all.isNotEmpty) const SectionTitle(S.oftenSold),
+                  if (all.isNotEmpty && _query.isEmpty)
+                    const SectionTitle(S.oftenSold)
+                  else
+                    const SizedBox(height: AppSpace.md),
                   if (products.isEmpty)
                     switch (sync) {
                       _ when all.isNotEmpty => const EmptyState(

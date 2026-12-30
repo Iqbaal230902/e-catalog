@@ -21,6 +21,8 @@ Future<void> startBackgroundSync() async {
     _task,
     _task,
     frequency: const Duration(minutes: 15),
+    // Tidak langsung berjalan, supaya HP murah tidak berat saat dibuka.
+    initialDelay: const Duration(minutes: 15),
     existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
     constraints: Constraints(networkType: NetworkType.connected),
   );

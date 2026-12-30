@@ -208,8 +208,10 @@ void main() {
 
   testWidgets('bayar lebih: lunasi pas', (tester) async {
     server.on('POST /customers/c1/payments', created);
-    await open(tester, Routes.customer('c1'));
-    await tap(tester, primary(S.pay));
+    await open(tester, Routes.home);
+    await tap(tester, find.text(S.navRecord));
+    await tap(tester, find.text(S.recordDebtPayment));
+    await tap(tester, find.text('Bu Ani'));
     await tester.enterText(field(S.payAmount), '150000');
     await tester.pumpAndSettle();
     await tap(tester, primary(S.save));
@@ -274,7 +276,7 @@ void main() {
     await tap(tester, primary(S.startOpname));
     expect(find.text(S.countFirst), findsOneWidget);
     expect(find.textContaining('3,25'), findsNothing);
-    await tester.enterText(field(S.countedQty), '2,75');
+    await tester.enterText(field(S.countedQty('kg')), '2,75');
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Tercatat 3,25 · kurang 0,5 kg'), findsOneWidget);

@@ -119,7 +119,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.prices,
         builder: (context, state) =>
-            PricesScreen(costlier: _extra<Set<String>>(state) ?? const {}),
+            PricesScreen(args: _extra<PricesArgs>(state)),
       ),
       GoRoute(
         path: Routes.sell,
@@ -133,7 +133,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.debts,
-        builder: (context, state) => const DebtsScreen(),
+        builder: (context, state) =>
+            DebtsScreen(isPaying: state.uri.queryParameters['bayar'] == 'ya'),
       ),
       GoRoute(
         path: Routes.restock,

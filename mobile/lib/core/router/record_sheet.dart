@@ -29,8 +29,7 @@ class _RecordSheet extends StatelessWidget {
     (Icons.point_of_sale, S.recordSell, Routes.sell),
     (Icons.move_to_inbox, S.recordPurchase, Routes.purchase),
     (Icons.delete_outline, S.recordWaste, Routes.waste),
-    // Pelanggan dipilih dulu di daftar kasbon, lalu ke /debts/:id/pay.
-    (Icons.payments_outlined, S.recordDebtPayment, Routes.debts),
+    (Icons.payments_outlined, S.recordDebtPayment, Routes.chooseDebtor),
   ];
 
   @override

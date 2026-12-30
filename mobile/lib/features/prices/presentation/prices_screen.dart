@@ -3,18 +3,25 @@ import '../../../shared/ui.dart';
 import '../../products/data/products_provider.dart';
 import '../../products/domain/product.dart';
 
-class PricesScreen extends ConsumerStatefulWidget {
-  const PricesScreen({this.costlier = const {}, super.key});
+/// Barang yang langsung ditampilkan, dengan nama saringannya.
+class PricesArgs {
+  const PricesArgs({required this.label, required this.productIds});
 
-  /// Barang yang modalnya baru naik, dari Barang Masuk.
-  final Set<String> costlier;
+  final String label;
+  final Set<String> productIds;
+}
+
+class PricesScreen extends ConsumerStatefulWidget {
+  const PricesScreen({this.args, super.key});
+
+  final PricesArgs? args;
 
   @override
   ConsumerState<PricesScreen> createState() => _PricesScreenState();
 }
 
 class _PricesScreenState extends ConsumerState<PricesScreen> {
-  late String _filter = widget.costlier.isEmpty ? S.kindFresh : S.costRose;
+  late String _filter = widget.args?.label ?? S.kindFresh;
 
   /// Harga baru per id satuan.
   final Map<String, int> _changes = {};
@@ -83,8 +90,8 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
       for (final product in all)
         if (switch (_filter) {
           S.kindFresh => product.isFresh,
-          S.costRose => widget.costlier.contains(product.id),
-          _ => true,
+          S.all => true,
+          _ => widget.args?.productIds.contains(product.id) ?? true,
         })
           product,
     ];
@@ -106,7 +113,7 @@ class _PricesScreenState extends ConsumerState<PricesScreen> {
             options: [
               S.kindFresh,
               S.all,
-              if (widget.costlier.isNotEmpty) S.costRose,
+              if (widget.args case final args?) args.label,
             ],
             selected: _filter,
             onSelected: (value) => setState(() => _filter = value),

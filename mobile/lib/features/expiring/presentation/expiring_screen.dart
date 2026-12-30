@@ -1,5 +1,6 @@
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
+import '../../prices/presentation/prices_screen.dart';
 import '../../waste/presentation/waste_screen.dart';
 import '../data/expiring_provider.dart';
 
@@ -84,7 +85,13 @@ class _BatchCard extends StatelessWidget {
               if (isOwner)
                 OutlinedButton(
                   style: _compact,
-                  onPressed: () => context.push(Routes.prices),
+                  onPressed: () => context.push(
+                    Routes.prices,
+                    extra: PricesArgs(
+                      label: batch.name,
+                      productIds: {batch.productId},
+                    ),
+                  ),
                   child: const Text(S.lowerPrice),
                 ),
               OutlinedButton(

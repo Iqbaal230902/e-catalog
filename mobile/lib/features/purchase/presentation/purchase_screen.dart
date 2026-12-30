@@ -2,6 +2,7 @@ import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
+import '../../prices/presentation/prices_screen.dart';
 import '../../products/data/products_provider.dart';
 import '../../settings/data/suppliers_provider.dart';
 import '../data/purchase_draft.dart';
@@ -95,7 +96,10 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
         );
     if (!mounted) return;
     if (shouldReprice) {
-      context.pushReplacement(Routes.prices, extra: costlier);
+      context.pushReplacement(
+        Routes.prices,
+        extra: PricesArgs(label: S.costRose, productIds: costlier),
+      );
     } else {
       context.pop();
     }

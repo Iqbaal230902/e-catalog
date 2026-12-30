@@ -5,7 +5,10 @@ import '../domain/customer.dart';
 import 'customer_forms.dart';
 
 class DebtsScreen extends ConsumerStatefulWidget {
-  const DebtsScreen({super.key});
+  const DebtsScreen({this.isPaying = false, super.key});
+
+  /// Dibuka dari Catat → Bayar Kasbon: memilih pelanggan langsung ke jumlahnya.
+  final bool isPaying;
 
   @override
   ConsumerState<DebtsScreen> createState() => _DebtsScreenState();
@@ -33,7 +36,7 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
     }
     void refresh() => ref.read(syncProvider.notifier).run();
     return AppPage(
-      title: S.debtsTitle,
+      title: widget.isPaying ? S.recordDebtPayment : S.debtsTitle,
       isRefreshing: sync.isRunning && all.isNotEmpty,
       onRefresh: ref.read(syncProvider.notifier).run,
       actions: [
@@ -92,7 +95,15 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
         const SizedBox(height: AppSpace.sm),
         if (shown.isNotEmpty)
           AppCard.rows(
-            rows: [for (final customer in shown) _CustomerRow(customer)],
+            rows: [
+              for (final customer in shown)
+                _CustomerRow(
+                  customer,
+                  route: widget.isPaying
+                      ? Routes.payDebt(customer.id)
+                      : Routes.customer(customer.id),
+                ),
+            ],
           )
         else
           switch (sync) {
@@ -114,9 +125,10 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
 }
 
 class _CustomerRow extends StatelessWidget {
-  const _CustomerRow(this.customer);
+  const _CustomerRow(this.customer, {required this.route});
 
   final Customer customer;
+  final String route;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +136,7 @@ class _CustomerRow extends StatelessWidget {
     final paid = customer.lastPaymentAt;
     final isDeposit = customer.balance < 0;
     return InkWell(
-      onTap: () => context.push(Routes.customer(customer.id)),
+      onTap: () => context.push(route),
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(
