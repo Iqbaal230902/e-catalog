@@ -46,7 +46,8 @@ class AppPage extends StatelessWidget {
         AppSpace.screen,
         AppSpace.sm,
         AppSpace.screen,
-        fab == null ? AppSpace.xl : 96,
+        (fab == null ? AppSpace.xl : 96) +
+            (bottom == null ? MediaQuery.paddingOf(context).bottom : 0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,6 +274,29 @@ extension ToneColors on Tone {
   };
 }
 
+/// Huruf pertama nama orang di dalam lingkaran.
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.name, {this.tone = Tone.good, super.key});
+
+  final String name;
+  final Tone tone;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CircleAvatar(
+      radius: 22,
+      backgroundColor: tone.background(context),
+      child: Text(
+        name.isEmpty ? '' : name.characters.first.toUpperCase(),
+        textScaler: TextScaler.noScaling,
+        style: context.text.titleMedium?.copyWith(
+          color: tone.foreground(context),
+        ),
+      ),
+    ),
+  );
+}
+
 /// Ikon di atas bidang membulat berwarna lembut.
 class ToneIcon extends StatelessWidget {
   const ToneIcon(this.icon, this.tone, {super.key});
@@ -456,6 +480,102 @@ class MoneyEye extends ConsumerWidget {
       onPressed: ref.read(moneyVisibleProvider.notifier).toggle,
       icon: Icon(
         visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+      ),
+    );
+  }
+}
+
+/// Kartu hijau untuk satu angka terpenting di sebuah layar.
+class HeroCard extends StatelessWidget {
+  const HeroCard({
+    required this.title,
+    required this.amount,
+    this.isPrivate = false,
+    this.caption,
+    this.captionAmount,
+    this.rows = const [],
+    super.key,
+  });
+
+  final String title;
+  final int amount;
+
+  /// Angkanya ikut tersembunyi oleh ikon mata.
+  final bool isPrivate;
+  final String? caption;
+  final int? captionAmount;
+  final List<(String, int)> rows;
+
+  Widget _money(int value, TextStyle? style) => isPrivate
+      ? PrivateMoney(value, style: style)
+      : FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(formatRupiah(value), style: style),
+        );
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.onPrimary;
+    final small = context.text.bodySmall?.copyWith(color: color);
+    final strong = context.text.titleMedium?.copyWith(color: color);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: context.status.hero,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(title, style: strong)),
+                if (isPrivate) MoneyEye(color: color),
+              ],
+            ),
+            _money(amount, context.text.displaySmall?.copyWith(color: color)),
+            if (caption case final caption?) ...[
+              const SizedBox(height: AppSpace.xs),
+              Wrap(
+                spacing: AppSpace.xs,
+                children: [
+                  Text(caption, style: small),
+                  if (captionAmount case final value?) _money(value, small),
+                ],
+              ),
+            ],
+            if (rows.isNotEmpty) ...[
+              const SizedBox(height: AppSpace.md),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.shadow.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.button),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.md,
+                    vertical: AppSpace.sm,
+                  ),
+                  child: Column(
+                    spacing: AppSpace.xs,
+                    children: [
+                      for (final (label, value) in rows)
+                        Row(
+                          spacing: AppSpace.sm,
+                          children: [
+                            Expanded(child: Text(label, style: small)),
+                            _money(value, strong),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

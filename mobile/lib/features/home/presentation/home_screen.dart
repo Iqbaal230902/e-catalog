@@ -171,108 +171,20 @@ class _SalesCard extends StatelessWidget {
   final bool isOwner;
 
   @override
-  Widget build(BuildContext context) {
-    final profit = home.grossProfit;
-    final color = context.colors.onPrimary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: context.status.hero,
-        borderRadius: BorderRadius.circular(AppRadius.sheet),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isOwner ? S.salesToday : S.mySalesToday,
-                    style: context.text.titleMedium?.copyWith(color: color),
-                  ),
-                ),
-                MoneyEye(color: color),
-              ],
-            ),
-            PrivateMoney(
-              home.sales,
-              style: context.text.displaySmall?.copyWith(color: color),
-            ),
-            const SizedBox(height: AppSpace.xs),
-            Wrap(
-              spacing: AppSpace.xs,
-              children: [
-                Text(
-                  S.salesVsYesterday(home.salesCount),
-                  style: context.text.bodySmall?.copyWith(color: color),
-                ),
-                PrivateMoney(
-                  home.yesterday,
-                  style: context.text.bodySmall?.copyWith(color: color),
-                ),
-              ],
-            ),
-            if (profit != null || home.newDebt > 0) ...[
-              const SizedBox(height: AppSpace.md),
-              _HeroPanel([
-                if (profit != null) (S.grossProfit, profit),
-                if (home.newDebt > 0) ...[
-                  (S.cashIn, home.cashIn),
-                  (S.newDebt, home.newDebt),
-                ],
-              ]),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Rincian di bidang yang sedikit lebih gelap di dalam kartu penjualan.
-class _HeroPanel extends StatelessWidget {
-  const _HeroPanel(this.rows);
-
-  final List<(String, int)> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = context.colors.onPrimary;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.colors.shadow.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(AppRadius.button),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.md,
-          vertical: AppSpace.sm,
-        ),
-        child: Column(
-          spacing: AppSpace.xs,
-          children: [
-            for (final (label, value) in rows)
-              Row(
-                spacing: AppSpace.sm,
-                children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: context.text.bodySmall?.copyWith(color: color),
-                    ),
-                  ),
-                  PrivateMoney(
-                    value,
-                    style: context.text.titleMedium?.copyWith(color: color),
-                  ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HeroCard(
+    title: isOwner ? S.salesToday : S.mySalesToday,
+    amount: home.sales,
+    isPrivate: true,
+    caption: S.salesVsYesterday(home.salesCount),
+    captionAmount: home.yesterday,
+    rows: [
+      if (home.grossProfit case final profit?) (S.grossProfit, profit),
+      if (home.newDebt > 0) ...[
+        (S.cashIn, home.cashIn),
+        (S.newDebt, home.newDebt),
+      ],
+    ],
+  );
 }
 
 class _AttentionRow extends StatelessWidget {

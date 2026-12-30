@@ -166,19 +166,6 @@ ThemeData buildAppTheme() {
         ),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      elevation: 0,
-      backgroundColor: AppColors.surface,
-      iconTheme: WidgetStateProperty.resolveWith(
-        (states) => IconThemeData(color: _navColor(states)),
-      ),
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (states) => _textTheme.labelMedium?.copyWith(
-          color: _navColor(states),
-          fontFamily: _fontFamily,
-        ),
-      ),
-    ),
     dividerTheme: const DividerThemeData(
       color: AppColors.outline,
       thickness: 1,
@@ -192,11 +179,6 @@ OutlineInputBorder _inputBorder(Color color, double width) =>
       borderRadius: BorderRadius.circular(AppRadius.button),
       borderSide: BorderSide(color: color, width: width),
     );
-
-Color _navColor(Set<WidgetState> states) =>
-    states.contains(WidgetState.selected)
-    ? AppColors.primary
-    : AppColors.textMuted;
 
 /// prd-frontend.md bagian 2.2. Gaya yang tidak disebut di sana mengikuti yang terdekat,
 /// supaya tidak ada teks di bawah 14.

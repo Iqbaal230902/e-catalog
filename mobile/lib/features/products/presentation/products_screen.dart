@@ -118,11 +118,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
             ),
             if (products.isNotEmpty)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   AppSpace.screen,
                   0,
                   AppSpace.screen,
-                  96,
+                  96 + MediaQuery.paddingOf(context).bottom,
                 ),
                 sliver: _ProductList(products),
               )

@@ -61,23 +61,11 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
         if (sync.error case final error? when all.isNotEmpty)
           StaleNotice(error: error, onRetry: refresh),
         if (isOwner) ...[
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Row(
-                  children: [
-                    Expanded(child: Text(S.totalUnpaid)),
-                    MoneyEye(),
-                  ],
-                ),
-                PrivateMoney(
-                  owing.fold(0, (sum, c) => sum + c.balance),
-                  style: context.text.displaySmall,
-                ),
-                Muted(S.peopleCount(owing.length)),
-              ],
-            ),
+          HeroCard(
+            title: S.totalUnpaid,
+            amount: owing.fold(0, (sum, c) => sum + c.balance),
+            isPrivate: true,
+            caption: S.peopleCount(owing.length),
           ),
           const SizedBox(height: AppSpace.md),
         ],
@@ -139,34 +127,48 @@ class _CustomerRow extends StatelessWidget {
       onTap: () => context.push(route),
       child: Padding(
         padding: const EdgeInsets.all(AppSpace.lg),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpace.md,
           children: [
-            ValueRow(
-              label: customer.name,
-              value: isDeposit
-                  ? S.deposit(formatRupiah(-customer.balance))
-                  : customer.balance == 0
-                  ? S.settled
-                  : formatRupiah(customer.balance),
-              isStrong: true,
-              color: customer.balance <= 0 ? context.colors.primary : null,
+            PersonAvatar(
+              customer.name,
+              tone: customer.overLimit ? Tone.danger : Tone.good,
             ),
-            Muted(
-              [
-                if (since != null)
-                  S.sinceDays(daysBetween(since, DateTime.now())),
-                if (paid != null) S.lastPaid(formatDay(paid)),
-              ].join(' · '),
-            ),
-            if (customer.overLimit) ...[
-              const SizedBox(height: AppSpace.xs),
-              StatusLabel(
-                icon: Icons.priority_high,
-                text: S.pastLimit(formatRupiah(customer.limit!)),
-                tone: Tone.danger,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ValueRow(
+                    label: customer.name,
+                    value: isDeposit
+                        ? S.deposit(formatRupiah(-customer.balance))
+                        : customer.balance == 0
+                        ? S.settled
+                        : formatRupiah(customer.balance),
+                    isStrong: true,
+                    color: customer.balance <= 0
+                        ? context.colors.primary
+                        : null,
+                  ),
+                  Muted(
+                    [
+                      if (since != null)
+                        S.sinceDays(daysBetween(since, DateTime.now())),
+                      if (paid != null) S.lastPaid(formatDay(paid)),
+                    ].join(' · '),
+                  ),
+                  if (customer.overLimit) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    StatusLabel(
+                      icon: Icons.priority_high,
+                      text: S.pastLimit(formatRupiah(customer.limit!)),
+                      tone: Tone.danger,
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stokwarung/core/router/routes.dart';
+import 'package:stokwarung/core/router/app_nav_bar.dart';
 import 'package:stokwarung/core/strings.dart';
 import 'package:stokwarung/features/auth/domain/credentials.dart';
 
@@ -261,7 +262,7 @@ void main() {
     final server = warungServer();
     await openApp(tester, server, session: sessionJson());
     final before = server.requests.length;
-    final harness = find.byType(NavigationBar);
+    final harness = find.byType(AppNavBar);
     expect(harness, findsOneWidget);
     await tester.tap(find.text(S.navProducts));
     await tester.pumpAndSettle();

@@ -7,10 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/auth/data/session.dart';
 import '../../features/products/data/products_provider.dart';
 import '../network/session_vault.dart';
-import '../strings.dart';
 import '../sync/background.dart';
 import '../sync/reminders.dart';
-import '../theme/app_dimens.dart';
+import 'app_nav_bar.dart';
 import 'record_sheet.dart';
 
 /// Kerangka dengan navigasi bawah. "Catat" di tengah membuka lembar, bukan halaman.
@@ -24,8 +23,6 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
-  static const _recordIndex = 2;
-
   late final AppLifecycleListener _lifecycle;
 
   StatefulNavigationShell get shell => widget.shell;
@@ -76,73 +73,33 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final branch = shell.currentIndex;
     return Scaffold(
-      body: shell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          boxShadow: kElevationToShadow[2],
-        ),
-        // Lima label tidak muat di 360 dp kalau ikut membesar penuh.
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.15,
-          child: NavigationBar(
-            selectedIndex: branch < _recordIndex ? branch : branch + 1,
-            onDestinationSelected: (index) => _onSelected(context, index),
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: S.navHome,
+      // Isi layar terlihat di sekitar bilah yang melayang.
+      extendBody: true,
+      // Tombol melayang di tiap tab dihitung dari viewPadding, yang tidak ikut
+      // bertambah oleh extendBody.
+      body: Builder(
+        builder: (context) {
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              viewPadding: media.viewPadding.copyWith(
+                bottom: media.padding.bottom,
               ),
-              NavigationDestination(
-                icon: Icon(Icons.inventory_2_outlined),
-                selectedIcon: Icon(Icons.inventory_2),
-                label: S.navProducts,
-              ),
-              NavigationDestination(icon: _RecordIcon(), label: S.navRecord),
-              NavigationDestination(
-                icon: Icon(Icons.receipt_long_outlined),
-                selectedIcon: Icon(Icons.receipt_long),
-                label: S.navHistory,
-              ),
-              NavigationDestination(icon: Icon(Icons.menu), label: S.navMore),
-            ],
-          ),
-        ),
+            ),
+            child: shell,
+          );
+        },
       ),
-    );
-  }
-
-  void _onSelected(BuildContext context, int index) {
-    if (index == _recordIndex) {
-      showRecordSheet(
-        context,
-        canPurchase: ref.read(accountProvider)?.canPurchase ?? false,
-      );
-      return;
-    }
-    final branch = index < _recordIndex ? index : index - 1;
-    // Ketuk tab yang sedang aktif untuk kembali ke awal tab itu.
-    shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-  }
-}
-
-class _RecordIcon extends StatelessWidget {
-  const _RecordIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: scheme.primary,
-        shape: const CircleBorder(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpace.sm),
-        child: Icon(Icons.add, color: scheme.onPrimary),
+      bottomNavigationBar: AppNavBar(
+        current: shell.currentIndex,
+        // Ketuk tab yang sedang aktif untuk kembali ke awal tab itu.
+        onTab: (index) =>
+            shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        onRecord: () => showRecordSheet(
+          context,
+          canPurchase: ref.read(accountProvider)?.canPurchase ?? false,
+        ),
       ),
     );
   }

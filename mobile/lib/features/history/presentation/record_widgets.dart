@@ -24,6 +24,14 @@ extension RecordLabels on RecordType {
     RecordType.writeOff => Icons.money_off,
   };
 
+  Tone get tone => switch (this) {
+    RecordType.sale || RecordType.payment => Tone.good,
+    RecordType.purchase || RecordType.opening => Tone.info,
+    RecordType.waste || RecordType.writeOff => Tone.danger,
+    RecordType.adjustment => Tone.accent,
+    RecordType.oldDebt => Tone.warning,
+  };
+
   /// Rusak, stok awal, dan opname tidak punya nilai uang untuk ditampilkan.
   bool get hasAmount => switch (this) {
     RecordType.waste || RecordType.opening || RecordType.adjustment => false,
@@ -53,10 +61,11 @@ class RecordTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              record.isPending ? Icons.schedule : record.type.icon,
-              color: context.colors.primary,
-              semanticLabel: record.type.label,
+            ExcludeSemantics(
+              child: ToneIcon(
+                record.isPending ? Icons.schedule : record.type.icon,
+                record.type.tone,
+              ),
             ),
             const SizedBox(width: AppSpace.md),
             Expanded(

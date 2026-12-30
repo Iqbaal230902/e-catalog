@@ -17,12 +17,7 @@ class WelcomeScreen extends StatelessWidget {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        CircleAvatar(
-                          radius: 48,
-                          backgroundColor: context.colors.primaryContainer,
-                          foregroundColor: context.colors.primary,
-                          child: const Icon(Icons.storefront, size: 48),
-                        ),
+                        const _Shelf(),
                         const SizedBox(height: AppSpace.xl),
                         Text(S.appName, style: context.text.displaySmall),
                         const SizedBox(height: AppSpace.sm),
@@ -50,4 +45,52 @@ class WelcomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rak berisi foto barang umum.
+class _Shelf extends StatelessWidget {
+  const _Shelf();
+
+  static const _photos = [
+    'tomat',
+    'minyak-goreng',
+    'telur',
+    'bawang-putih',
+    'kopi',
+    'pisang',
+  ];
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: context.status.hero,
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Wrap(
+          spacing: AppSpace.md,
+          runSpacing: AppSpace.md,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final photo in _photos)
+              Container(
+                width: 72,
+                height: 72,
+                padding: const EdgeInsets.all(AppSpace.sm),
+                decoration: BoxDecoration(
+                  color: context.colors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                ),
+                child: Image.asset(
+                  'assets/products/$photo.webp',
+                  cacheWidth: 216,
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

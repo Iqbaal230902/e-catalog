@@ -117,24 +117,18 @@ class CustomerScreen extends ConsumerWidget {
       children: [
         if (about.isNotEmpty) Muted(about),
         const SizedBox(height: AppSpace.md),
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(customer.balance < 0 ? S.depositLabel : S.debtLeft),
-              Text(
-                formatRupiah(customer.balance.abs()),
-                style: context.text.displaySmall,
-              ),
-              if (customer.overLimit)
-                StatusLabel(
-                  icon: Icons.priority_high,
-                  text: S.pastLimit(formatRupiah(customer.limit!)),
-                  tone: Tone.danger,
-                ),
-            ],
-          ),
+        HeroCard(
+          title: customer.balance < 0 ? S.depositLabel : S.debtLeft,
+          amount: customer.balance.abs(),
         ),
+        if (customer.overLimit) ...[
+          const SizedBox(height: AppSpace.sm),
+          Notice(
+            icon: Icons.priority_high,
+            text: S.pastLimit(formatRupiah(customer.limit!)),
+            tone: Tone.danger,
+          ),
+        ],
         const SizedBox(height: AppSpace.md),
         PrimaryButton(
           label: S.pay,

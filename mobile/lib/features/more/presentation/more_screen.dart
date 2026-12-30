@@ -8,31 +8,88 @@ class MoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isOwner = ref.watch(isOwnerProvider);
-    final items = [
-      (Icons.menu_book_outlined, S.debtsTitle, Routes.debts, false),
-      (Icons.bar_chart, S.reportsTitle, Routes.reports, true),
-      (Icons.fact_check_outlined, S.opnameTitle, Routes.opname, true),
-      (Icons.category_outlined, S.categoriesTitle, Routes.categories, true),
-      (Icons.local_shipping_outlined, S.suppliersTitle, Routes.suppliers, true),
-      (Icons.badge_outlined, S.staffTitle, Routes.staff, true),
-      (Icons.settings_outlined, S.settingsTitle, Routes.settings, true),
-      (Icons.pin_outlined, S.changePin, Routes.changePin, false),
-      (Icons.cloud_upload_outlined, S.outboxTitle, Routes.outbox, false),
+    final account = ref.watch(accountProvider);
+    final groups = [
+      [
+        (Icons.menu_book_outlined, Tone.warning, S.debtsTitle, Routes.debts),
+        if (isOwner) ...[
+          (Icons.bar_chart, Tone.info, S.reportsTitle, Routes.reports),
+          (
+            Icons.fact_check_outlined,
+            Tone.accent,
+            S.opnameTitle,
+            Routes.opname,
+          ),
+        ],
+        (Icons.cloud_upload_outlined, Tone.good, S.outboxTitle, Routes.outbox),
+      ],
+      [
+        if (isOwner) ...[
+          (
+            Icons.category_outlined,
+            Tone.good,
+            S.categoriesTitle,
+            Routes.categories,
+          ),
+          (
+            Icons.local_shipping_outlined,
+            Tone.info,
+            S.suppliersTitle,
+            Routes.suppliers,
+          ),
+          (Icons.badge_outlined, Tone.accent, S.staffTitle, Routes.staff),
+          (
+            Icons.settings_outlined,
+            Tone.warning,
+            S.settingsTitle,
+            Routes.settings,
+          ),
+        ],
+        (Icons.pin_outlined, Tone.good, S.changePin, Routes.changePin),
+      ],
     ];
     return AppPage(
       title: S.navMore,
       children: [
-        AppCard.rows(
-          rows: [
-            for (final (icon, label, route, ownerOnly) in items)
-              if (isOwner || !ownerOnly)
+        if (account != null)
+          AppCard(
+            child: Row(
+              spacing: AppSpace.md,
+              children: [
+                PersonAvatar(account.name),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(account.name, style: context.text.titleMedium),
+                      Muted(
+                        '${isOwner ? S.owner : S.staffMember}'
+                        ' · ${account.warungName}',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        for (final group in groups) ...[
+          const SizedBox(height: AppSpace.lg),
+          AppCard.rows(
+            rows: [
+              for (final (icon, tone, label, route) in group)
                 ListTile(
-                  minTileHeight: AppSize.primaryButton,
-                  leading: Icon(icon, color: context.colors.primary),
+                  minTileHeight: 64,
+                  leading: ToneIcon(icon, tone),
                   title: Text(label),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(route),
                 ),
+            ],
+          ),
+        ],
+        const SizedBox(height: AppSpace.lg),
+        AppCard.rows(
+          rows: [
             ListTile(
               minTileHeight: AppSize.primaryButton,
               leading: Icon(Icons.help_outline, color: context.colors.primary),

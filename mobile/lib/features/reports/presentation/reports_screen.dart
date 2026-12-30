@@ -72,31 +72,20 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Muted(S.revenue),
-              FittedBox(
-                child: Text(
-                  formatRupiah(report.sales),
-                  style: context.text.displaySmall,
-                ),
-              ),
-              Muted(S.salesCount(report.salesCount)),
-              const SizedBox(height: AppSpace.sm),
-              ValueRow(
-                label: S.grossProfit,
-                value: formatRupiah(report.grossProfit),
-                isStrong: true,
-              ),
-              const Divider(height: AppSpace.xl),
-              ValueRow(label: S.cashIn, value: formatRupiah(report.cashIn)),
-              ValueRow(label: S.newDebt, value: formatRupiah(report.newDebt)),
-              if (report.cashIn != report.sales) const Muted(S.cashDiffers),
-            ],
-          ),
+        HeroCard(
+          title: S.revenue,
+          amount: report.sales,
+          caption: S.salesCount(report.salesCount),
+          rows: [
+            (S.grossProfit, report.grossProfit),
+            (S.cashIn, report.cashIn),
+            (S.newDebt, report.newDebt),
+          ],
         ),
+        if (report.cashIn != report.sales) ...[
+          const SizedBox(height: AppSpace.sm),
+          const Muted(S.cashDiffers),
+        ],
         const SectionTitle(S.salesPerDay),
         AppCard(child: SalesChart(days: report.days)),
         const SectionTitle(S.losses),

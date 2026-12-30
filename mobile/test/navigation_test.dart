@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:stokwarung/core/router/app_nav_bar.dart';
 import 'package:stokwarung/core/strings.dart';
 
 import 'support/harness.dart';
@@ -15,10 +16,8 @@ void main() {
 
   Finder title(String text) =>
       find.descendant(of: find.byType(AppBar), matching: find.text(text));
-  Finder nav(String text) => find.descendant(
-    of: find.byType(NavigationBar),
-    matching: find.text(text),
-  );
+  Finder nav(String text) =>
+      find.descendant(of: find.byType(AppNavBar), matching: find.text(text));
 
   testWidgets('empat tab membuka layarnya', (tester) async {
     await pumpApp(tester);

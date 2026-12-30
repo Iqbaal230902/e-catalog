@@ -17,7 +17,7 @@ Situasi pemakaian: warung ramai, tangan basah atau memegang plastik, layar terke
 
 ## 2. Sistem visual
 
-Arah: modern, bersih, cerah. Latar putih kehijauan, hijau segar sebagai warna utama, kartu putih membulat dengan bayangan tipis, dan foto barang yang menonjol. Kuning kunyit dan merah hanya untuk hal yang perlu perhatian. Gradasi hanya di kartu penjualan Beranda.
+Arah: modern, bersih, cerah. Latar putih kehijauan, hijau segar sebagai warna utama, kartu putih membulat dengan bayangan tipis, dan foto barang yang menonjol. Kuning kunyit dan merah hanya untuk hal yang perlu perhatian. Gradasi hanya di kartu angka utama (Beranda, Kasbon, Laporan), tombol Catat, dan layar sambutan.
 
 ### 2.1 Warna (tema terang)
 
@@ -75,6 +75,8 @@ Belum masuk:  Sambutan → Masuk | Daftar Warung → Beranda
 
 Navigasi bawah:
 [ Beranda ]  [ Barang ]  ( + Catat )  [ Riwayat ]  [ Lainnya ]
+Bilah putih melayang. Tombol + bulat dan hijau, menonjol di lekukan tengah,
+dengan tulisan "Catat" di bawahnya.
 
 ( + Catat ) membuka lembar bawah:
    Jual · Barang Masuk · Rusak/Susut · Bayar Kasbon
@@ -395,6 +397,7 @@ Dari layar Segera Jual, tombol "Buang" membuka form ini dengan barang, sisa juml
 ### 6.7 Riwayat (F06)
 
 - Dikelompokkan per hari, dengan total penjualan per hari. Pembayaran kasbon ikut tampil. Penjualan kasbon diberi label "Kasbon Rp10.000 · Bu Ani". Filter: jenis (termasuk Kasbon), tanggal, dan karyawan (OWNER).
+- Ikon berwarna membedakan jenis catatan: hijau penjualan dan bayar kasbon, biru barang masuk, merah rusak.
 - Catatan yang belum terkirim muncul di atas dengan ikon jam.
 - Yang dibatalkan tetap tampil, dicoret, berlabel "Dibatalkan".
 - **Detail:** semua item, pencatat, waktu. "Batalkan catatan" muncul jika `canVoid`, meminta alasan: Salah input / Pembeli batal / Lainnya.
@@ -474,7 +477,7 @@ Setiap angka langsung disimpan ke server, jadi bisa dilanjutkan nanti. Jika siny
 
 ### 6.12 Lainnya, karyawan, pengaturan (F11)
 
-- **Lainnya:** Kasbon, Laporan, Stok Opname, Kategori, Supplier, Karyawan, Pengaturan, Ganti PIN, Belum Terkirim, Bantuan, Keluar.
+- **Lainnya:** kartu nama dan peran, lalu menu berkelompok: Kasbon, Laporan, Stok Opname, Kategori, Supplier, Karyawan, Pengaturan, Ganti PIN, Belum Terkirim, Bantuan, Lisensi dan sumber foto, Keluar.
 - **Karyawan:** tambah (nama, nomor HP, PIN sementara), nonaktifkan, reset PIN. Karyawan wajib mengganti PIN saat pertama masuk.
 - **Pengaturan:** nama dan alamat warung, "Penjaga boleh mencatat barang masuk", "Penjaga boleh mengubah harga saat menjual", "Penjaga boleh memberi kasbon", peringatan kedaluwarsa kemasan (hari), pengingat subuh.
 
