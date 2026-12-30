@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -36,6 +35,9 @@ class FakeServer implements HttpClientAdapter {
   final List<Request> requests = [];
   bool isOffline = false;
 
+  /// Kiriman diproses, tetapi jawabannya hilang di jalan.
+  bool losesReplies = false;
+
   /// `on('GET /me', (request) => ok(...))`
   void on(String route, Reply Function(Request) reply) =>
       _routes[route] = (request) async => reply(request);
@@ -55,7 +57,12 @@ class FakeServer implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (isOffline) throw const SocketException('tanpa sinyal');
+    if (isOffline) {
+      throw DioException.connectionError(
+        requestOptions: options,
+        reason: 'tanpa sinyal',
+      );
+    }
     final auth = options.headers['Authorization'] as String?;
     final request = Request(
       options.method,
@@ -69,6 +76,12 @@ class FakeServer implements HttpClientAdapter {
     final reply = handler == null
         ? failure(404, 'NOT_FOUND')
         : await handler(request);
+    if (losesReplies) {
+      throw DioException.receiveTimeout(
+        timeout: Duration.zero,
+        requestOptions: options,
+      );
+    }
     return ResponseBody.fromString(
       reply.body == null ? '' : jsonEncode(reply.body),
       reply.status,

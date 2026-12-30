@@ -5,14 +5,19 @@ class ApiException implements Exception {
     this.details = const {},
     this.requestId,
     this.retryAfterSeconds,
+    this.mayHaveArrived = false,
   });
 
   static const offline = ApiException('OFFLINE');
+
+  /// Kiriman sudah berangkat, tetapi jawabannya tidak sampai.
+  static const noReply = ApiException('OFFLINE', mayHaveArrived: true);
 
   final String code;
   final Map<String, dynamic> details;
   final String? requestId;
   final int? retryAfterSeconds;
+  final bool mayHaveArrived;
 
   /// Server tidak terjangkau. Data lama tetap bisa dipakai.
   bool get isOffline => code == 'OFFLINE' || code == 'SERVICE_UNAVAILABLE';

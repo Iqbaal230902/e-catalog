@@ -39,6 +39,9 @@ class ApiClient {
   Future<Json> post(String path, [Object? body]) =>
       _authorized('POST', path, body: () => body);
 
+  Future<Json> put(String path, Object body) =>
+      _authorized('PUT', path, body: () => body);
+
   Future<Json> patch(String path, Object body) =>
       _authorized('PATCH', path, body: () => body);
 
@@ -147,7 +150,11 @@ class ApiClient {
       if (error.error is FormatException) {
         throw const ApiException('INTERNAL_ERROR');
       }
-      throw ApiException.offline;
+      throw switch (error.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.connectionError => ApiException.offline,
+        _ => ApiException.noReply,
+      };
     } on SocketException {
       throw ApiException.offline;
     }
@@ -179,7 +186,7 @@ class ApiClient {
       );
     }
     // Bukan jawaban server kita, misalnya halaman login Wi-Fi atau proxy yang gagal.
-    if (requestId == null) return ApiException.offline;
+    if (requestId == null) return ApiException.noReply;
     return ApiException('INTERNAL_ERROR', requestId: requestId);
   }
 }

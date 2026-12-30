@@ -6,18 +6,24 @@ import '../theme/app_dimens.dart';
 import 'routes.dart';
 
 /// Lembar "Catat": jalan pintas ke semua pencatatan.
-Future<void> showRecordSheet(BuildContext context) async {
+Future<void> showRecordSheet(
+  BuildContext context, {
+  required bool canPurchase,
+}) async {
   final route = await showModalBottomSheet<String>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    builder: (context) => const _RecordSheet(),
+    builder: (context) => _RecordSheet(canPurchase),
   );
   if (route != null && context.mounted) await context.push(route);
 }
 
 class _RecordSheet extends StatelessWidget {
-  const _RecordSheet();
+  const _RecordSheet(this.canPurchase);
+
+  /// Penjaga hanya melihat Barang Masuk jika diizinkan pemilik.
+  final bool canPurchase;
 
   static const _items = [
     (Icons.point_of_sale, S.recordSell, Routes.sell),
@@ -47,16 +53,17 @@ class _RecordSheet extends StatelessWidget {
               child: Text(S.recordTitle, style: theme.textTheme.titleLarge),
             ),
             for (final (icon, label, route) in _items)
-              ListTile(
-                minTileHeight: AppSize.primaryButton + AppSpace.sm,
-                leading: CircleAvatar(
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  foregroundColor: theme.colorScheme.primary,
-                  child: Icon(icon),
+              if (canPurchase || route != Routes.purchase)
+                ListTile(
+                  minTileHeight: AppSize.primaryButton + AppSpace.sm,
+                  leading: CircleAvatar(
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    foregroundColor: theme.colorScheme.primary,
+                    child: Icon(icon),
+                  ),
+                  title: Text(label, style: theme.textTheme.titleMedium),
+                  onTap: () => Navigator.pop(context, route),
                 ),
-                title: Text(label, style: theme.textTheme.titleMedium),
-                onTap: () => Navigator.pop(context, route),
-              ),
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
 import '../data/customers_provider.dart';
 import '../domain/customer.dart';
+import 'customer_forms.dart';
 
 class DebtsScreen extends ConsumerStatefulWidget {
   const DebtsScreen({super.key});
@@ -17,26 +18,46 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
   @override
   Widget build(BuildContext context) {
     final all = ref.watch(customersProvider);
+    final isOwner = ref.watch(isOwnerProvider);
+    final sync = ref.watch(syncProvider);
     final owing = all.where((c) => c.balance > 0);
-    final shown =
-        (_sort == S.all ? all : owing)
-            .where((c) => c.name.toLowerCase().contains(_query.toLowerCase()))
-            .toList()
-          ..sort(
-            (a, b) => _sort == S.sortOldest
-                ? a.debtSince!.compareTo(b.debtSince!)
-                : b.balance.compareTo(a.balance),
-          );
+    final shown = [
+      for (final c in _sort == S.all ? all : owing)
+        if (c.name.toLowerCase().contains(_query)) c,
+    ];
+    switch (_sort) {
+      case S.sortOldest:
+        shown.sort((a, b) => a.debtSince!.compareTo(b.debtSince!));
+      case S.sortLargest:
+        shown.sort((a, b) => b.balance.compareTo(a.balance));
+    }
+    void refresh() => ref.read(syncProvider.notifier).run();
     return AppPage(
-      isSample: true,
       title: S.debtsTitle,
-      fab: FloatingActionButton.extended(
-        onPressed: () => _addCustomer(context),
-        icon: const Icon(Icons.person_add_alt),
-        label: const Text(S.customer),
-      ),
+      isRefreshing: sync.isRunning && all.isNotEmpty,
+      onRefresh: ref.read(syncProvider.notifier).run,
+      actions: [
+        if (isOwner)
+          PopupMenuButton<void>(
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () => context.push(Routes.importDebts),
+                child: const Text(S.importBook),
+              ),
+            ],
+          ),
+      ],
+      fab: ref.watch(accountProvider)?.canGiveCredit ?? false
+          ? FloatingActionButton.extended(
+              onPressed: () => showCustomerForm(context),
+              icon: const Icon(Icons.person_add_alt),
+              label: const Text(S.customer),
+            )
+          : null,
       children: [
-        if (ref.watch(isOwnerProvider)) ...[
+        if (sync.error case final error? when all.isNotEmpty)
+          StaleNotice(error: error, onRetry: refresh),
+        if (isOwner) ...[
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +80,8 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
         ],
         SearchField(
           hint: S.searchCustomer,
-          onChanged: (value) => setState(() => _query = value.trim()),
+          onChanged: (value) =>
+              setState(() => _query = value.trim().toLowerCase()),
         ),
         const SizedBox(height: AppSpace.sm),
         ChoiceChips(
@@ -68,57 +90,27 @@ class _DebtsScreenState extends ConsumerState<DebtsScreen> {
           onSelected: (value) => setState(() => _sort = value),
         ),
         const SizedBox(height: AppSpace.sm),
-        if (shown.isEmpty)
-          const EmptyState(S.noCustomerFound)
-        else
+        if (shown.isNotEmpty)
           AppCard.rows(
             rows: [for (final customer in shown) _CustomerRow(customer)],
-          ),
+          )
+        else
+          switch (sync) {
+            _ when _query.isNotEmpty => const EmptyState(S.noCustomerFound),
+            _ when all.isNotEmpty || sync.hasData => EmptyState(
+              S.noDebts,
+              action: isOwner ? S.importBook : null,
+              onAction: () => context.push(Routes.importDebts),
+            ),
+            SyncState(:final error?) => ErrorState(
+              error: error,
+              onRetry: refresh,
+            ),
+            _ => const ListSkeleton(),
+          },
       ],
     );
   }
-
-  void _addCustomer(BuildContext context) => showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    builder: (sheet) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpace.screen,
-        0,
-        AppSpace.screen,
-        AppSpace.xl + MediaQuery.viewInsetsOf(sheet).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(S.newCustomer, style: context.text.titleLarge),
-            const SizedBox(height: AppSpace.lg),
-            const LabeledField(label: S.customerName),
-            const LabeledField(
-              label: S.phoneOptional,
-              keyboardType: TextInputType.phone,
-            ),
-            const LabeledField(label: S.customerNote, hint: S.customerNoteHint),
-            const LabeledField(
-              label: S.debtLimit,
-              isMoney: true,
-              hint: S.debtLimitHint,
-            ),
-            PrimaryButton(
-              label: S.save,
-              onPressed: () {
-                Navigator.pop(sheet);
-                showSaved(context, S.saved);
-              },
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class _CustomerRow extends StatelessWidget {

@@ -68,12 +68,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(S.navProducts),
-        bottom: sync.isRunning && all.isNotEmpty
-            ? const PreferredSize(
-                preferredSize: Size.fromHeight(2),
-                child: LinearProgressIndicator(minHeight: 2),
-              )
-            : null,
+        bottom: sync.isRunning && all.isNotEmpty ? const RefreshBar() : null,
       ),
       floatingActionButton: isOwner
           ? FloatingActionButton.extended(
@@ -148,7 +143,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                       error: error,
                       onRetry: refresh,
                     ),
-                    _ => const _ProductSkeleton(),
+                    _ => const ListSkeleton(),
                   },
                 ),
               ),
@@ -184,51 +179,6 @@ class _ProductList extends StatelessWidget {
             onTap: () => context.push(Routes.product(products[i].id)),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ProductSkeleton extends StatelessWidget {
-  const _ProductSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    Widget bar(double width) => Container(
-      width: width,
-      height: AppSpace.lg,
-      margin: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-      decoration: BoxDecoration(
-        color: context.colors.outline,
-        borderRadius: BorderRadius.circular(AppSpace.xs),
-      ),
-    );
-    return Semantics(
-      label: S.loading,
-      child: AppCard.rows(
-        rows: [
-          for (var i = 0; i < 6; i++)
-            Padding(
-              padding: const EdgeInsets.all(AppSpace.md),
-              child: Row(
-                children: [
-                  Container(
-                    width: AppSize.minTouch,
-                    height: AppSize.minTouch,
-                    decoration: BoxDecoration(
-                      color: context.colors.outline,
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpace.md),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [bar(140), bar(90)],
-                  ),
-                ],
-              ),
-            ),
-        ],
       ),
     );
   }

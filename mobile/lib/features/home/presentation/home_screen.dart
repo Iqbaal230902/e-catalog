@@ -10,8 +10,18 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final home = ref.watch(homeProvider);
     final isOwner = ref.watch(isOwnerProvider);
+    final pending = ref
+        .watch(pendingProvider)
+        .where((entry) => entry.kind != OutboxKind.customer)
+        .length;
+    final failed = ref.watch(failedProvider).length;
     return AppPage(
       title: ref.watch(warungNameProvider),
+      isRefreshing: home.value?.isRefreshing ?? false,
+      onRefresh: () async {
+        ref.invalidate(homeProvider);
+        await ref.read(syncProvider.notifier).run();
+      },
       children: [
         Muted(formatLongDate(DateTime.now())),
         const SizedBox(height: AppSpace.sm),
@@ -35,53 +45,45 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
-        const SampleNotice(),
-        _SalesCard(home: home, isOwner: isOwner),
-        if (home.pending > 0) ...[
-          const SizedBox(height: AppSpace.md),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ActionChip(
-              avatar: const Icon(Icons.schedule),
-              label: Text(S.pendingRecords(home.pending)),
-              onPressed: () => context.push(Routes.outbox),
+        if (pending + failed > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: Wrap(
+              spacing: AppSpace.sm,
+              children: [
+                if (pending > 0)
+                  ActionChip(
+                    avatar: const Icon(Icons.schedule),
+                    label: Text(S.pendingRecords(pending)),
+                    onPressed: () => context.push(Routes.outbox),
+                  ),
+                if (failed > 0)
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.error_outline,
+                      color: context.colors.error,
+                    ),
+                    backgroundColor: context.colors.errorContainer,
+                    label: Text(S.failedRecords(failed)),
+                    onPressed: () => context.push(Routes.outbox),
+                  ),
+              ],
             ),
           ),
-        ],
-        const SectionTitle(S.needsAttention),
-        AppCard.rows(
-          rows: [
-            if (home.expired > 0)
-              _AttentionRow(
-                icon: Icons.close,
-                tone: Tone.danger,
-                text: S.expiredCount(home.expired),
-                route: Routes.expiring,
-              ),
-            if (home.expiring > 0)
-              _AttentionRow(
-                icon: Icons.schedule,
-                tone: Tone.warning,
-                text: S.expiringCount(home.expiring),
-                route: Routes.expiring,
-              ),
-            if (home.outOrLow > 0)
-              _AttentionRow(
-                icon: Icons.arrow_downward,
-                tone: Tone.warning,
-                text: S.outOrLowCount(home.outOrLow),
-                route: Routes.restock,
-              ),
-            if (isOwner)
-              _AttentionRow(
-                icon: Icons.menu_book_outlined,
-                tone: Tone.good,
-                text: S.debtsTitle,
-                money: home.debtTotal,
-                detail: S.customerCount(home.debtors),
-                route: Routes.debts,
-              ),
-          ],
+        LoadedView(
+          value: home,
+          onRetry: () => ref.invalidate(homeProvider),
+          builder: (summary) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SalesCard(home: summary, isOwner: isOwner),
+              const SectionTitle(S.needsAttention),
+              if (summary.isCalm)
+                const Muted(S.allSafe)
+              else
+                _Attention(summary),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpace.lg),
         IntrinsicHeight(
@@ -111,6 +113,48 @@ class HomeScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _Attention extends StatelessWidget {
+  const _Attention(this.home);
+
+  final HomeSummary home;
+
+  @override
+  Widget build(BuildContext context) => AppCard.rows(
+    rows: [
+      if (home.expired > 0)
+        _AttentionRow(
+          icon: Icons.close,
+          tone: Tone.danger,
+          text: S.expiredCount(home.expired),
+          route: Routes.expiring,
+        ),
+      if (home.expiring > 0)
+        _AttentionRow(
+          icon: Icons.schedule,
+          tone: Tone.warning,
+          text: S.expiringCount(home.expiring),
+          route: Routes.expiring,
+        ),
+      if (home.outOrLow > 0)
+        _AttentionRow(
+          icon: Icons.arrow_downward,
+          tone: Tone.warning,
+          text: S.outOrLowCount(home.outOrLow),
+          route: Routes.restock,
+        ),
+      if (home.debtTotal case final total? when total > 0)
+        _AttentionRow(
+          icon: Icons.menu_book_outlined,
+          tone: Tone.good,
+          text: S.debtsTitle,
+          money: total,
+          detail: S.customerCount(home.debtors ?? 0),
+          route: Routes.debts,
+        ),
+    ],
+  );
 }
 
 class _SalesCard extends StatelessWidget {

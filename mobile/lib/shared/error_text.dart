@@ -1,11 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/format/format.dart';
 import '../core/network/api_exception.dart';
 import '../core/strings.dart';
+import '../core/sync/cached_api.dart';
 import '../core/theme/app_dimens.dart';
 import 'widgets/basics.dart';
 
 export '../core/network/api_exception.dart';
+export '../core/sync/cached_api.dart' show Loaded;
 
 /// Pesan untuk pengguna dari kode error (api-contract.md bagian 10).
 String errorText(ApiException error) => switch (error.code) {
@@ -30,6 +34,28 @@ String errorText(ApiException error) => switch (error.code) {
   'FILE_TOO_LARGE' => S.fileTooLarge,
   'UNSUPPORTED_FILE' => S.fileUnsupported,
   'RATE_LIMITED' => S.tooManyRequests(error.retryAfterSeconds ?? 60),
+  'PRODUCT_ARCHIVED' => S.productArchived(
+    '${error.details['productName'] ?? S.items}',
+  ),
+  'CUSTOMER_ARCHIVED' => S.customerArchived,
+  'CUSTOMER_HAS_BALANCE' => S.customerHasBalance,
+  'CREDIT_NOT_ALLOWED' => S.creditNotAllowed,
+  'PRICE_CHANGE_NOT_ALLOWED' => S.priceChanged,
+  'UNIT_MISMATCH' => S.unitMismatch,
+  'OCCURRED_AT_TOO_OLD' => S.tooOldRecord,
+  'IDEMPOTENCY_CONFLICT' => S.conflictRecord,
+  'AMOUNT_EXCEEDS_DEBT' => S.amountExceedsDebt(
+    formatRupiah(error.details['debtBalance'] as int? ?? 0),
+  ),
+  'NOT_VOIDABLE' => switch (error.details['reason']) {
+    'STOCK_MOVED' => S.voidStockMoved,
+    'TOO_OLD' => S.voidTooOld,
+    _ => S.voidWrongType,
+  },
+  'OPNAME_ACTIVE' => S.opnameActive,
+  'OPNAME_NOT_DRAFT' => S.opnameNotDraft,
+  'OPNAME_EMPTY' => S.opnameEmpty,
+  'LAST_OWNER' => S.lastOwner,
   _ => S.serverTrouble,
 };
 
@@ -51,9 +77,17 @@ class ErrorState extends StatelessWidget {
 
 /// Error saat data lama masih tampil: bilah tipis di atas isi.
 class StaleNotice extends StatelessWidget {
-  const StaleNotice({required this.error, required this.onRetry, super.key});
+  const StaleNotice({
+    required this.error,
+    required this.onRetry,
+    this.at,
+    super.key,
+  });
 
   final ApiException error;
+
+  /// Waktu data yang sedang tampil.
+  final DateTime? at;
   final VoidCallback onRetry;
 
   @override
@@ -63,7 +97,10 @@ class StaleNotice extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Notice(
-          text: error.isOffline ? S.offlineBar : S.refreshFailed,
+          text: [
+            if (error.isOffline) S.offlineBar else S.refreshFailed,
+            if (at case final at?) S.dataFrom(formatWhen(at)),
+          ].join(' '),
           icon: error.isOffline ? Icons.cloud_off_outlined : Icons.sync_problem,
         ),
         if (!error.isOffline)
@@ -71,6 +108,62 @@ class StaleNotice extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: TextButton(onPressed: onRetry, child: const Text(S.retry)),
           ),
+      ],
+    ),
+  );
+}
+
+/// Memuat, error, atau berisi. Riverpod menyimpan nilai lama saat dimuat ulang.
+class AsyncView<T> extends StatelessWidget {
+  const AsyncView({
+    required this.value,
+    required this.onRetry,
+    required this.builder,
+    super.key,
+  });
+
+  final AsyncValue<T> value;
+  final VoidCallback onRetry;
+  final Widget Function(T data) builder;
+
+  @override
+  Widget build(BuildContext context) => switch (value) {
+    AsyncValue(hasValue: true, :final T value) => builder(value),
+    AsyncValue(:final ApiException error) => ErrorState(
+      error: error,
+      onRetry: onRetry,
+    ),
+    AsyncValue(hasError: true) => ErrorState(
+      error: const ApiException('INTERNAL_ERROR'),
+      onRetry: onRetry,
+    ),
+    _ => const ListSkeleton(),
+  };
+}
+
+/// Seperti [AsyncView], untuk data yang punya salinan di HP.
+class LoadedView<T> extends StatelessWidget {
+  const LoadedView({
+    required this.value,
+    required this.onRetry,
+    required this.builder,
+    super.key,
+  });
+
+  final AsyncValue<Loaded<T>> value;
+  final VoidCallback onRetry;
+  final Widget Function(T data) builder;
+
+  @override
+  Widget build(BuildContext context) => AsyncView(
+    value: value,
+    onRetry: onRetry,
+    builder: (loaded) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (loaded.error case final error?)
+          StaleNotice(error: error, at: loaded.at, onRetry: onRetry),
+        builder(loaded.data),
       ],
     ),
   );

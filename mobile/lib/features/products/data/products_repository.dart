@@ -1,12 +1,11 @@
-import 'dart:convert';
-
 import 'package:decimal/decimal.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/network/api_client.dart';
-import '../../../core/network/api_exception.dart';
+import '../../../core/sync/entity_store.dart';
+import '../../../core/sync/outbox_repository.dart';
 import '../domain/product.dart';
 
 /// Satuan yang sedang diisi di Form Barang.
@@ -61,25 +60,18 @@ class ProductDraft {
 
 /// Barang dan kategori. Layar membaca dari salinan lokal, perubahan lewat server.
 class ProductsRepository {
-  ProductsRepository(this._db, this._api);
+  ProductsRepository(this._db, this._api, this._store);
 
   final AppDatabase _db;
   final ApiClient _api;
+  final EntityStore _store;
 
-  static const _syncedAt = 'products.serverTime';
-
-  /// Jeda jam dan transaksi yang belum selesai saat `serverTime` dicatat.
-  static const _overlap = Duration(seconds: 60);
-
-  Stream<List<Product>> watchProducts() =>
-      _db.select(_db.productRows).watch().map((rows) {
-        final products = [
-          for (final row in rows)
-            Product.fromJson(jsonDecode(row.payload) as Json),
-        ];
-        final keys = {for (final p in products) p.id: p.name.toLowerCase()};
-        return products..sort((a, b) => keys[a.id]!.compareTo(keys[b.id]!));
-      });
+  /// Angka server terakhir, belum termasuk antrean.
+  Stream<List<Product>> watchProducts() => _store.watch().map((items) {
+    final products = items.map(Product.fromJson).toList();
+    final keys = {for (final p in products) p.id: p.name.toLowerCase()};
+    return products..sort((a, b) => keys[a.id]!.compareTo(keys[b.id]!));
+  });
 
   Stream<List<Category>> watchCategories() =>
       (_db.select(_db.categoryRows)..orderBy([
@@ -93,15 +85,15 @@ class ProductsRepository {
             ],
           );
 
-  Future<bool> get hasSynced async => await _db.readValue(_syncedAt) != null;
+  Future<bool> get hasSynced => _store.hasSynced;
 
   Future<void> sync() async {
     await _syncCategories();
-    await _syncProducts();
+    await _store.pull();
   }
 
   Future<void> _syncCategories() async {
-    final userId = _userId;
+    final userId = _api.userId;
     final response = await _api.get('/categories');
     final rows = [
       for (final item in (response['data'] as List).cast<Json>())
@@ -111,39 +103,10 @@ class ProductsRepository {
           sortOrder: item['sortOrder'] as int,
         ),
     ];
-    await _write(userId, () async {
+    await _store.write(userId, () async {
       await _db.delete(_db.categoryRows).go();
       await _db.batch((batch) => batch.insertAll(_db.categoryRows, rows));
     });
-  }
-
-  /// Langkah di api-contract.md bagian 5, `GET /products`.
-  Future<void> _syncProducts() async {
-    final userId = _userId;
-    final last = await _db.readValue(_syncedAt);
-    final since = last == null
-        ? null
-        : DateTime.parse(last).subtract(_overlap).toUtc().toIso8601String();
-    String? serverTime;
-    String? cursor;
-    do {
-      final response = await _api.get(
-        '/products',
-        query: {
-          'limit': 200,
-          'cursor': ?cursor,
-          'updatedAfter': ?since,
-          if (since != null) 'includeArchived': 'true',
-        },
-      );
-      final meta = response['meta'] as Json;
-      serverTime ??= meta['serverTime'] as String;
-      cursor = meta['nextCursor'] as String?;
-      final items = (response['data'] as List).cast<Json>();
-      await _write(userId, () async => _store(await _newerThanLocal(items)));
-    } while (cursor != null);
-    // Baru dicatat setelah semua halaman masuk, supaya yang terputus diulang.
-    await _write(userId, () => _db.writeValue(_syncedAt, serverTime!));
   }
 
   Future<Product> create(ProductDraft draft) async {
@@ -255,48 +218,9 @@ class ProductsRepository {
     await sync();
   }
 
-  String? get _userId =>
-      (_api.vault.current?.account['user'] as Json?)?['id'] as String?;
-
-  /// Jawaban yang datang setelah pengguna keluar tidak boleh mengisi data lagi.
-  Future<void> _write(String? userId, Future<void> Function() write) async {
-    await _db.transaction(() async {
-      if (userId == null || userId != _userId) {
-        throw const ApiException('SESSION_EXPIRED');
-      }
-      await write();
-    });
-  }
-
-  /// Halaman yang diambil sebelum pengguna menyimpan perubahan tidak boleh menimpanya.
-  Future<List<Json>> _newerThanLocal(List<Json> items) async {
-    final ids = [for (final item in items) item['id'] as String];
-    final rows = await (_db.select(
-      _db.productRows,
-    )..where((t) => t.id.isIn(ids))).get();
-    final local = {
-      for (final row in rows)
-        row.id: (jsonDecode(row.payload) as Json)['updatedAt'] as String,
-    };
-    return [
-      for (final item in items)
-        if ((item['updatedAt'] as String).compareTo(local[item['id']] ?? '') >=
-            0)
-          item,
-    ];
-  }
-
-  Future<void> _store(List<Json> items) => _db.batch(
-    (batch) => batch.insertAllOnConflictUpdate(_db.productRows, [
-      for (final item in items)
-        ProductRow(id: item['id'] as String, payload: jsonEncode(item)),
-    ]),
-  );
-
-  /// Layar langsung berubah tanpa menunggu sinkronisasi berikutnya.
   Future<Product> _saved(Json response) async {
     final json = response['data'] as Json;
-    await _write(_userId, () => _store([json]));
+    await _store.save(json);
     return Product.fromJson(json);
   }
 }
@@ -305,5 +229,6 @@ final productsRepositoryProvider = Provider<ProductsRepository>(
   (ref) => ProductsRepository(
     ref.watch(databaseProvider),
     ref.watch(apiClientProvider),
+    ref.watch(productStoreProvider),
   ),
 );

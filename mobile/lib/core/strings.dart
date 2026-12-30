@@ -1,9 +1,6 @@
 /// Semua teks yang dilihat pengguna.
 abstract final class S {
   static const appName = 'StokWarung';
-  static const sampleData = 'Data contoh';
-  static const sampleNotice =
-      'Data contoh. Layar ini belum tersambung, jadi belum menyimpan apa pun.';
 
   // Error
   static const loading = 'Memuat';
@@ -290,17 +287,20 @@ abstract final class S {
 
   // Rusak/Susut
   static const chooseProduct = 'Pilih barang';
-  static const reasonRotten = 'Busuk/layu';
-  static const reasonDamaged = 'Rusak';
-  static const reasonExpired = 'Kedaluwarsa';
-  static const reasonShrinkage = 'Susut timbangan';
-  static const reasonOwnUse = 'Dipakai sendiri';
-  static const reasonOther = 'Lainnya';
+  static String wasteReason(String code) => switch (code) {
+    'ROTTEN' => 'Busuk/layu',
+    'DAMAGED' => 'Rusak',
+    'EXPIRED' => 'Kedaluwarsa',
+    'SHRINKAGE' => 'Susut timbangan',
+    'OWN_USE' => 'Dipakai sendiri',
+    _ => 'Lainnya',
+  };
+  static String savedWaste(String what) => 'Tersimpan. $what dibuang';
+  static const errNote = 'Tulis alasannya di catatan';
 
   // Riwayat
   static const typeSale = 'Penjualan';
   static const noRecords = 'Belum ada catatan.';
-  static String andOthers(int count) => ' +$count lainnya';
   static String salesOfDay(String amount) => 'Jual $amount';
   static String debtOf(String amount, String name) => 'Kasbon $amount · $name';
   static const waitingSignal = 'Menunggu sinyal';
@@ -342,7 +342,6 @@ abstract final class S {
       'Sisa $stock · laku $daily/hari';
   static const addOtherItem = 'Tambah barang lain';
   static const sendWhatsapp = 'Kirim ke WhatsApp';
-  static const shareOpens = 'Menu bagikan akan terbuka di sini';
   static const shoppingDone = 'Belanja selesai';
 
   // Stok Opname
@@ -401,13 +400,6 @@ abstract final class S {
   static const debtBook = 'Buku kasbon';
   static String lineInfo(String when, String balance) =>
       '$when · sisa $balance';
-  static const customerActions = [
-    'Ubah data',
-    'Atur batas',
-    'Tambah utang lama',
-    'Hapus utang',
-    'Arsipkan',
-  ];
   static const newCustomer = 'Pelanggan baru';
   static const customerName = 'Nama pelanggan';
   static const customerNote = 'Ciri (boleh kosong)';
@@ -417,16 +409,11 @@ abstract final class S {
   static const payAmount = 'Jumlah bayar';
   static String payAll(String amount) => 'Lunas $amount';
   static const left = 'Sisa';
-  static String overpaid(String amount) =>
-      'Lebih $amount dari sisa kasbon. Kelebihannya disimpan sebagai titipan.';
+  static String overpaid(String amount) => 'Lebih $amount dari sisa kasbon.';
 
   // Belum Terkirim
   static const outboxTitle = 'Belum Terkirim';
-  static const offlineNote = 'Tanpa sinyal. Catatan tetap disimpan di HP.';
   static const needsCheck = 'Perlu dicek';
-  static const sampleFailedTitle = 'Teh Celup · 2 pcs';
-  static const sampleFailedAmount = 'Rp16.000';
-  static const sampleFailedReason = 'Barang ini sudah diarsipkan pemilik';
   static const fix = 'Perbaiki';
 
   // Lainnya, karyawan, pengaturan
@@ -462,8 +449,179 @@ abstract final class S {
   static const alerts = 'Peringatan';
   static const expiryAlert = 'Ingatkan barang kemasan sebelum kedaluwarsa';
   static const dawnReminder = 'Pengingat belanja subuh';
-  static const dawnReminderTime = 'Setiap hari pukul 04.30';
+  static const dawnReminderHint =
+      'Hanya muncul kalau ada yang habis atau harus segera dijual';
+  static const reminderClock = 'Jam pengingat';
+  static const onThisPhone = 'Di HP ini';
+  static const reminderTitle = 'Cek belanja hari ini';
+  static String reminderBody(int low, int selling) => [
+    if (low > 0) '$low barang habis atau menipis',
+    if (selling > 0) '$selling harus segera dijual',
+  ].join(', ');
   static const categoriesTitle = 'Kategori';
   static String productCount(int count) => '$count barang';
   static const suppliersTitle = 'Supplier';
+
+  // Menyimpan catatan
+  static String savedOnPhone(String message) => '$message · di HP';
+  static String dataFrom(String when) => 'Data per $when.';
+  static const stockShort = 'Stok tercatat kurang';
+  static String stockShortLine(String name, String available, String wanted) =>
+      '$name: tercatat $available, dicatat $wanted';
+  static const recordAnyway = 'Tetap catat';
+  static const changeQty = 'Ubah jumlah';
+  static const overLimitTitle = 'Melewati batas kasbon';
+  static const owesAnyway = 'Tetap kasbon';
+  static const changePaid = 'Ubah jumlah bayar';
+  static const errQty = 'Isi jumlah';
+  static const errBuyPrice = 'Isi total harga beli. Tulis 0 jika gratis';
+  static const showMore = 'Tampilkan lagi';
+  static const later = 'Nanti saja';
+
+  // Penolakan server
+  static String productArchived(String name) =>
+      '$name sudah diarsipkan pemilik';
+  static const customerArchived = 'Pelanggan ini sudah diarsipkan';
+  static const customerHasBalance = 'Saldonya harus 0 dulu sebelum diarsipkan.';
+  static const creditNotAllowed =
+      'Pemilik tidak mengizinkan penjaga memberi kasbon';
+  static const priceChanged = 'Harga berubah. Periksa lagi totalnya.';
+  static const unitMismatch =
+      'Satuan barang ini sudah berubah. Pilih lagi barangnya.';
+  static const tooOldRecord = 'Catatan ini lebih dari 30 hari yang lalu';
+  static const conflictRecord =
+      'Catatan ini berbeda dari yang sudah tersimpan di server';
+  static String amountExceedsDebt(String balance) =>
+      'Melebihi sisa kasbon ($balance)';
+  static const voidStockMoved =
+      'Barang dari belanja ini sudah ada yang terjual, jadi tidak bisa '
+      'dibatalkan. Hitung ulang stoknya lewat Stok Opname.';
+  static const voidTooOld = 'Catatan ini sudah lewat batas waktu pembatalan.';
+  static const voidWrongType = 'Catatan jenis ini tidak bisa dibatalkan.';
+  static const recordTargetGone =
+      'Barang atau pelanggannya tidak ditemukan di server';
+  static const lastOwner = 'Harus ada minimal satu pemilik yang aktif.';
+  static const opnameActive = 'Masih ada opname yang belum selesai.';
+  static const opnameNotDraft = 'Opname ini sudah selesai atau dibatalkan.';
+  static const opnameEmpty = 'Hitung minimal satu barang dulu.';
+
+  // Tambahan layar Jual
+  static const tooManyLines = 'Maksimal 100 barang per catatan';
+  static String addedToCart(String name, String unit) => '$name +1 $unit';
+  static const priceThisTime = 'Harga untuk catatan ini';
+  static String didYouMean(String name) => 'Maksudnya $name?';
+
+  // Tambahan Barang Masuk dan harga
+  static const purchaseHint = 'Tambahkan barang yang baru dibeli.';
+  static const costRose = 'Modal naik';
+  static String costRoseMessage(int count) =>
+      'Modal $count barang naik. Perbarui harga jual?';
+  static const updatePrices = 'Perbarui harga';
+  static String suggestPrice(String unit, String price) => '$unit jadi $price?';
+  static String boughtFrom(String name) => 'Dari $name';
+
+  // Tambahan Beranda dan Riwayat
+  static String failedRecords(int count) => '$count catatan perlu dicek';
+  static const allSafe = 'Semua stok aman.';
+  static const chooseDates = 'Pilih tanggal';
+  static const chooseStaff = 'Pilih karyawan';
+  static String dateRange(String from, String to) => '$from – $to';
+  static const oldDebt = 'Utang lama';
+
+  // Tambahan Belum Terkirim
+  static const sendNow = 'Kirim sekarang';
+  static const outboxEmpty = 'Semua catatan sudah terkirim.';
+  static String newCustomerNamed(String name) => 'Pelanggan baru · $name';
+  static const discardRecordTitle = 'Hapus catatan ini?';
+  static const discardRecordMessage =
+      'Catatan yang dihapus tidak akan dikirim ke server.';
+  static const cancelling = 'Sedang dibatalkan';
+  static const cartInUse =
+      'Selesaikan dulu keranjang yang sedang berjalan di layar Jual.';
+  static String unsentOnLogout(int count) =>
+      '$count catatan belum terkirim. Kirim dulu sebelum keluar.';
+  static const logoutAndDelete = 'Keluar dan hapus';
+  static String stillUnsent(int count) => '$count catatan masih belum terkirim';
+
+  // Tambahan Kasbon
+  static const errCustomerName = 'Isi nama pelanggan';
+  static String savedCustomer(String name) => 'Tersimpan. $name';
+  static String savedPayment(String name) => 'Pembayaran $name tersimpan';
+  static String similarExists(String names) => 'Sudah ada yang mirip: $names';
+  static const editData = 'Ubah data';
+  static const editDataAndLimit = 'Ubah data dan batas';
+  static const addOldDebt = 'Tambah utang lama';
+  static const writeOff = 'Hapus utang';
+  static const debtAmount = 'Jumlah utang';
+  static const errDebtAmount = 'Isi jumlah utang';
+  static const writeOffReason = 'Alasan (wajib diisi)';
+  static const errWriteOffReason = 'Isi alasan menghapus utang';
+  static String writeOffConfirm(String amount) =>
+      'Utang $amount dianggap tidak akan dibayar dan dihitung sebagai kerugian.';
+  static const archiveCustomerMessage =
+      'Pelanggan tidak tampil lagi di daftar. Bukunya tetap ada.';
+  static const needsPhone = 'Nomor HP pelanggan belum diisi pemilik.';
+  static const openWhatsapp = 'Buka WhatsApp';
+  static const whatsappFailed = 'WhatsApp tidak bisa dibuka di HP ini.';
+  static const noDebtLines = 'Belum ada catatan kasbon.';
+  static const noDebts =
+      'Belum ada kasbon. Kasbon baru muncul di sini saat Anda menjual.';
+  static String debtLineTitle(String kind, {required bool isReversal}) {
+    final title = switch (kind) {
+      'SALE' => typeSale,
+      'PAYMENT' => pay,
+      'OPENING' => oldDebt,
+      _ => debtWrittenOff,
+    };
+    return isReversal ? reversalOf(title) : title;
+  }
+
+  static String settleExactly(String amount) => 'Lunasi pas $amount';
+  static const keepAsDeposit = 'Simpan sebagai titipan';
+  static const importBook = 'Pindahkan utang dari buku';
+  static const importHint =
+      'Tulis nama dan sisa utang tiap orang. Perlu sinyal.';
+  static const addRow = 'Tambah baris';
+  static String importedCustomers(int count) => '$count pelanggan dipindahkan';
+
+  // Tambahan Segera Jual, Belanja, Opname, Laporan
+  static const nothingExpiring = 'Tidak ada yang harus segera dijual.';
+  static const nothingToBuy = 'Semua stok aman. Belum perlu belanja.';
+  static const groupExtra = 'Tambahan';
+  static const opnameIntro =
+      'Hitung barang di rak, lalu stok di aplikasi disesuaikan.';
+  static const startOpname = 'Mulai menghitung';
+  static const outboxBeforeOpname =
+      'Masih ada catatan yang belum terkirim. Kirim dulu sebelum menghitung.';
+  static const opnameHistory = 'Opname sebelumnya';
+  static const cancelOpname = 'Batalkan opname';
+  static const cancelOpnameMessage =
+      'Semua hitungan dibuang dan stok tidak berubah.';
+  static const sendingCounts = 'Mengirim hitungan…';
+  static const review = 'Periksa';
+  static const reviewOpname = 'Periksa selisih';
+  static const nothingDiffers = 'Semua cocok dengan catatan.';
+  static const opnameDone = 'Opname selesai. Stok sudah disesuaikan.';
+  static const noCategory = 'Tanpa kategori';
+  static const rangeTooLong = 'Rentang maksimal 92 hari';
+  static const noReport = 'Belum ada penjualan di rentang ini.';
+  static const noTopProducts = 'Belum ada data.';
+  static String salesCount(int count) => '$count transaksi';
+
+  // Tambahan karyawan dan supplier
+  static const staffName = 'Nama karyawan';
+  static const errStaffName = 'Isi nama karyawan';
+  static const temporaryPin = 'PIN sementara';
+  static const temporaryPinHint =
+      'Karyawan wajib mengganti PIN ini saat pertama masuk.';
+  static const temporaryPinSaved =
+      'Tersimpan. Beri tahu PIN sementaranya ke karyawan.';
+  static const staffPhoneTaken = 'Nomor ini sudah dipakai akun lain';
+  static const deactivateMessage =
+      'Karyawan langsung keluar dan tidak bisa masuk lagi sampai diaktifkan.';
+  static const newSupplier = 'Supplier baru';
+  static const editSupplier = 'Ubah supplier';
+  static const supplierName = 'Nama supplier';
+  static const errSupplierName = 'Isi nama supplier';
+  static const noSuppliers = 'Belum ada supplier.';
 }

@@ -23,7 +23,7 @@ Perubahan model data atau endpoint **ditulis di dokumen dulu, baru di kode**, da
 | UI | Material 3 lewat paket `material_ui` |
 | State / navigasi | `flutter_riverpod` / `go_router` |
 | HTTP / DB lokal | `dio` / `drift` (SQLite) |
-| Lainnya | `flutter_secure_storage`, `mobile_scanner`, `image_picker`, `decimal`, `intl`, `uuid`, `workmanager`, `flutter_local_notifications`, `share_plus`, `fl_chart` |
+| Lainnya | `flutter_secure_storage`, `mobile_scanner`, `image_picker`, `decimal`, `intl`, `uuid`, `workmanager`, `flutter_local_notifications`, `timezone`, `share_plus`, `url_launcher`, `fl_chart` |
 | Backend | Node.js 24 LTS, TypeScript strict, ESM, Express 5 |
 | Validasi / log | `zod` 4 / `pino` |
 | ORM / DB | Prisma ORM **7.10.x** / MySQL 8.4 (InnoDB, `utf8mb4`) |

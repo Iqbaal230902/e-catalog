@@ -60,8 +60,9 @@ int daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.day,
 ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
-/// `Hari ini`, `Kemarin`, atau `24 Des 2026`.
+/// `Besok`, `Hari ini`, `Kemarin`, atau `24 Des 2026`.
 String formatDay(DateTime date) => switch (daysBetween(date, DateTime.now())) {
+  -1 => 'Besok',
   0 => 'Hari ini',
   1 => 'Kemarin',
   _ => formatDate(date),
@@ -82,3 +83,14 @@ String formatLongDate(DateTime date) =>
 
 /// `28/12`, untuk sumbu grafik.
 String formatAxisDate(DateTime date) => '${date.day}/${date.month}';
+
+/// `2026-12-28`, bentuk tanggal di API.
+String isoDate(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+    '${date.day.toString().padLeft(2, '0')}';
+
+/// Menerima `08…`, `62…`, atau `+62…`, dan mengembalikan `62…` untuk wa.me.
+String waNumber(String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  return digits.startsWith('0') ? '62${digits.substring(1)}' : digits;
+}

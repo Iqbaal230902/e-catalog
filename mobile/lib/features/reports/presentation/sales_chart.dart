@@ -13,6 +13,9 @@ class SalesChart extends StatelessWidget {
     final style = context.text.bodySmall?.copyWith(
       color: context.colors.onSurfaceVariant,
     );
+    // Sekitar empat tanggal di sumbu, berapa pun rentangnya.
+    final labelStep = days.length <= 7 ? 2 : (days.length / 4).ceil();
+    final barWidth = (160 / days.length).clamp(1.5, 24).toDouble();
     return Semantics(
       label: [
         for (final day in days)
@@ -36,11 +39,11 @@ class SalesChart extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 32,
-                      // Selang-seling supaya tanggal tidak berimpit di 360 dp.
+                      // Hanya sebagian tanggal, supaya tidak berimpit di 360 dp.
                       getTitlesWidget: (value, _) => Padding(
                         padding: const EdgeInsets.only(top: AppSpace.sm),
                         child: Text(
-                          (days.length - 1 - value.toInt()).isEven
+                          (days.length - 1 - value.toInt()) % labelStep == 0
                               ? formatAxisDate(days[value.toInt()].date)
                               : '',
                           textScaler: TextScaler.noScaling,
@@ -71,7 +74,7 @@ class SalesChart extends StatelessWidget {
                         BarChartRodData(
                           toY: day.sales.toDouble(),
                           color: context.colors.primary,
-                          width: 24,
+                          width: barWidth,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(AppSpace.xs),
                           ),

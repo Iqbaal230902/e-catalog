@@ -1,6 +1,7 @@
 import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
+import '../../auth/data/session.dart';
 import '../../products/domain/product.dart';
 import '../data/cart.dart';
 
@@ -13,25 +14,39 @@ Future<CartLine?> showQuantitySheet(BuildContext context, Product product) =>
       builder: (context) => _QuantitySheet(product),
     );
 
-class _QuantitySheet extends StatefulWidget {
+class _QuantitySheet extends ConsumerStatefulWidget {
   const _QuantitySheet(this.product);
 
   final Product product;
 
   @override
-  State<_QuantitySheet> createState() => _QuantitySheetState();
+  ConsumerState<_QuantitySheet> createState() => _QuantitySheetState();
 }
 
-class _QuantitySheetState extends State<_QuantitySheet> {
+class _QuantitySheetState extends ConsumerState<_QuantitySheet> {
   late ProductUnit _unit = widget.product.base;
-  late bool _byMoney = widget.product.isWeighed;
+
+  /// Cara mengisi terakhir diingat per barang.
+  late bool _byMoney =
+      ref.read(sellHabitsProvider).byMoney[widget.product.id] ??
+      widget.product.isWeighed;
+  late int _price = _unit.price;
   String _input = '';
 
   int get _nominal => int.tryParse(_input) ?? 0;
 
   Decimal get _qty => _byMoney
-      ? qtyFromNominal(_nominal, _unit.price)
+      ? qtyFromNominal(_nominal, _price)
       : parseQty(_input) ?? Decimal.zero;
+
+  Future<void> _changePrice() async {
+    final price = await showFormSheet<int>(
+      context,
+      title: S.priceThisTime,
+      child: PriceForm(initial: _price),
+    );
+    if (price != null) setState(() => _price = price);
+  }
 
   void _press(String key) => setState(() {
     if (key == S.keyDelete) {
@@ -56,6 +71,7 @@ class _QuantitySheetState extends State<_QuantitySheet> {
       unit: _unit,
       qty: _qty,
       nominal: _byMoney ? _nominal : null,
+      price: _price,
     );
     final quick = _byMoney
         ? {
@@ -81,13 +97,14 @@ class _QuantitySheetState extends State<_QuantitySheet> {
           Text(product.name, style: context.text.titleLarge),
           Muted(S.stockIs(stockText(product))),
           const SizedBox(height: AppSpace.md),
-          if (product.units.length > 1) ...[
+          if (product.activeUnits.length > 1) ...[
             ChoiceChips(
-              options: [for (final unit in product.units) unit.name],
+              options: [for (final unit in product.activeUnits) unit.name],
               selected: _unit.name,
-              onSelected: (name) => setState(
-                () => _unit = product.units.firstWhere((u) => u.name == name),
-              ),
+              onSelected: (name) => setState(() {
+                _unit = product.activeUnits.firstWhere((u) => u.name == name);
+                _price = _unit.price;
+              }),
             ),
             const SizedBox(height: AppSpace.sm),
           ],
@@ -140,12 +157,25 @@ class _QuantitySheetState extends State<_QuantitySheet> {
           const SizedBox(height: AppSpace.sm),
           _Keypad(extraKey: _byMoney ? '000' : ',', onPressed: _press),
           const SizedBox(height: AppSpace.sm),
-          Muted(S.priceIs(priceText(_unit)), textAlign: TextAlign.center),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Muted(S.priceIs('${formatRupiah(_price)}/${_unit.name}')),
+              if (ref.watch(accountProvider)?.canChangePrice ?? false)
+                TextButton(onPressed: _changePrice, child: const Text(S.edit)),
+            ],
+          ),
           const SizedBox(height: AppSpace.md),
           PrimaryButton(
             label: S.add,
             onPressed: _qty > Decimal.zero
-                ? () => Navigator.pop(context, line)
+                ? () {
+                    ref
+                        .read(sellHabitsProvider.notifier)
+                        .usedMoney(product.id, _byMoney);
+                    Navigator.pop(context, line);
+                  }
                 : null,
           ),
         ],

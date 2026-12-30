@@ -1,11 +1,14 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/format.dart';
+import '../../core/router/routes.dart';
 import '../../core/strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/theme_context.dart';
 import '../../features/products/domain/product.dart';
 import 'basics.dart';
+import 'inputs.dart';
 
 /// Tanpa foto: huruf pertama nama di atas warna.
 class ProductAvatar extends StatelessWidget {
@@ -127,23 +130,88 @@ class ProductTile extends StatelessWidget {
   }
 }
 
-/// Lembar pilih barang, dipakai Barang Masuk dan Rusak/Susut.
+/// Lembar pilih barang, dipakai Barang Masuk, Rusak/Susut, dan Daftar Belanja.
 Future<Product?> pickProduct(BuildContext context, List<Product> products) =>
     showModalBottomSheet<Product>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      builder: (context) => DraggableScrollableSheet(
+      useSafeArea: true,
+      builder: (context) => _ProductPicker(products),
+    );
+
+class _ProductPicker extends StatefulWidget {
+  const _ProductPicker(this.products);
+
+  final List<Product> products;
+
+  @override
+  State<_ProductPicker> createState() => _ProductPickerState();
+}
+
+class _ProductPickerState extends State<_ProductPicker> {
+  String _query = '';
+
+  Future<void> _scan() async {
+    final code = await context.push<String>(Routes.scan);
+    if (code == null || !mounted) return;
+    final found = widget.products.where((p) => p.hasBarcode(code)).firstOrNull;
+    if (found != null) {
+      Navigator.pop(context, found);
+    } else {
+      showMessage(context, S.unknownBarcode);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final found = [
+      for (final product in widget.products)
+        if (product.name.toLowerCase().contains(_query)) product,
+    ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.7,
-        builder: (context, controller) => ListView.separated(
-          controller: controller,
-          itemCount: products.length,
-          separatorBuilder: (_, _) => const Divider(),
-          itemBuilder: (context, i) => ProductTile(
-            product: products[i],
-            onTap: () => Navigator.pop(context, products[i]),
-          ),
+        initialChildSize: 0.8,
+        maxChildSize: 0.95,
+        builder: (context, controller) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+              child: SearchField(
+                hint: S.searchProduct,
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
+                onScan: _scan,
+              ),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Expanded(
+              child: found.isEmpty
+                  ? ListView(
+                      controller: controller,
+                      children: [
+                        EmptyState(
+                          widget.products.isEmpty
+                              ? S.noProducts
+                              : S.noProductFound,
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      controller: controller,
+                      itemCount: found.length,
+                      separatorBuilder: (_, _) => const Divider(),
+                      itemBuilder: (context, i) => ProductTile(
+                        product: found[i],
+                        onTap: () => Navigator.pop(context, found[i]),
+                      ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
+  }
+}

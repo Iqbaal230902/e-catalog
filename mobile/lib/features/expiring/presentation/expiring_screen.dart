@@ -1,51 +1,67 @@
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
-import '../../../core/dummy/sample_providers.dart';
-import '../../products/domain/product.dart';
+import '../../waste/presentation/waste_screen.dart';
+import '../data/expiring_provider.dart';
 
 class ExpiringScreen extends ConsumerWidget {
   const ExpiringScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isOwner = ref.watch(isOwnerProvider);
-    final groups = <String, List<Product>>{
-      S.groupExpired: [],
-      S.groupToday: [],
-      S.groupTomorrow: [],
-      S.groupSoon: [],
-    };
-    for (final product in ref.watch(sampleProductsProvider)) {
-      if (!product.needsSelling) continue;
-      final group = switch (product.expiresInDays!) {
-        < 0 => S.groupExpired,
-        0 => S.groupToday,
-        1 => S.groupTomorrow,
-        _ => S.groupSoon,
-      };
-      groups[group]!.add(product);
-    }
+    final batches = ref.watch(expiringProvider);
     return AppPage(
-      isSample: true,
       title: S.expiringTitle,
+      isRefreshing: batches.value?.isRefreshing ?? false,
       children: [
-        for (final MapEntry(key: title, value: products) in groups.entries)
-          if (products.isNotEmpty) ...[
-            SectionTitle(title),
-            for (final product in products) ...[
-              _ExpiringCard(product: product, isOwner: isOwner),
-              const SizedBox(height: AppSpace.sm),
-            ],
-          ],
+        LoadedView(
+          value: batches,
+          onRetry: () => ref.invalidate(expiringProvider),
+          builder: (items) => items.isEmpty
+              ? const EmptyState(S.nothingExpiring)
+              : _Groups(items, isOwner: ref.watch(isOwnerProvider)),
+        ),
       ],
     );
   }
 }
 
-class _ExpiringCard extends StatelessWidget {
-  const _ExpiringCard({required this.product, required this.isOwner});
+class _Groups extends StatelessWidget {
+  const _Groups(this.batches, {required this.isOwner});
 
-  final Product product;
+  final List<ExpiringBatch> batches;
+  final bool isOwner;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String, List<ExpiringBatch>>{};
+    for (final batch in batches) {
+      final group = switch (batch.daysLeft) {
+        < 0 => S.groupExpired,
+        0 => S.groupToday,
+        1 => S.groupTomorrow,
+        _ => S.groupSoon,
+      };
+      groups.putIfAbsent(group, () => []).add(batch);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final MapEntry(key: title, value: items) in groups.entries) ...[
+          SectionTitle(title),
+          for (final batch in items) ...[
+            _BatchCard(batch: batch, isOwner: isOwner),
+            const SizedBox(height: AppSpace.sm),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class _BatchCard extends StatelessWidget {
+  const _BatchCard({required this.batch, required this.isOwner});
+
+  final ExpiringBatch batch;
   final bool isOwner;
 
   @override
@@ -55,11 +71,11 @@ class _ExpiringCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ValueRow(
-            label: product.name,
-            value: S.remaining(stockText(product)),
+            label: batch.name,
+            value: S.remaining('${formatQty(batch.qty)} ${batch.unit}'),
             isStrong: true,
           ),
-          Muted(S.receivedAgo(product.receivedDaysAgo!)),
+          Muted(S.receivedAgo(daysBetween(batch.receivedAt, DateTime.now()))),
           const SizedBox(height: AppSpace.sm),
           Wrap(
             spacing: AppSpace.sm,
@@ -73,7 +89,14 @@ class _ExpiringCard extends StatelessWidget {
                 ),
               OutlinedButton(
                 style: _compact,
-                onPressed: () => context.push(Routes.wasteFor(product.id)),
+                onPressed: () => context.push(
+                  Routes.waste,
+                  extra: WasteArgs(
+                    productId: batch.productId,
+                    qty: batch.qty,
+                    isExpired: batch.daysLeft < 0,
+                  ),
+                ),
                 child: const Text(S.discard),
               ),
             ],

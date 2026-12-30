@@ -4,14 +4,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'app_database.g.dart';
 
-/// Barang disimpan utuh seperti dari server. Pencarian dilakukan di memori.
-@DataClassName('ProductRow')
-class ProductRows extends Table {
+/// Objek dari server yang disimpan utuh. Pencarian dilakukan di memori.
+class EntityRow {
+  const EntityRow({required this.id, required this.payload});
+
+  final String id;
+  final String payload;
+}
+
+abstract class EntityTable extends Table {
   TextColumn get id => text()();
   TextColumn get payload => text()();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(EntityRow)
+class ProductRows extends EntityTable {}
+
+@UseRowClass(EntityRow)
+class CustomerRows extends EntityTable {}
+
+/// Catatan yang belum sampai ke server. Terikat pada pembuatnya, jadi tetap
+/// aman kalau orang lain masuk di HP yang sama.
+@DataClassName('OutboxRow')
+class OutboxRows extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+
+  /// `clientRef`, atau id pelanggan baru.
+  TextColumn get id => text().unique()();
+  TextColumn get userId => text()();
+  TextColumn get status => text()();
+  TextColumn get payload => text()();
 }
 
 @DataClassName('CategoryRow')
@@ -34,13 +59,32 @@ class SyncValues extends Table {
 }
 
 /// Salinan data server di HP, supaya aplikasi tetap bisa dibuka tanpa sinyal.
-@DriftDatabase(tables: [ProductRows, CategoryRows, SyncValues])
+@DriftDatabase(
+  tables: [ProductRows, CustomerRows, CategoryRows, SyncValues, OutboxRows],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'stokwarung'));
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'stokwarung',
+              // Pengiriman di latar belakang memakai isolate lain.
+              native: const DriftNativeOptions(shareAcrossIsolates: true),
+            ),
+      );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(customerRows);
+        await m.createTable(outboxRows);
+      }
+    },
+  );
 
   static const _ownerKey = 'userId';
 
@@ -55,18 +99,31 @@ class AppDatabase extends _$AppDatabase {
       into(syncValues)
           .insertOnConflictUpdate(SyncValue(key: key, value: value));
 
-  /// Data lokal terikat pada satu pengguna. Pengguna lain mulai dari kosong.
+  Future<void> removeValue(String key) =>
+      (delete(syncValues)..where((t) => t.key.equals(key))).go();
+
+  /// Data lokal terikat pada satu pengguna. Pengguna lain mulai dari kosong,
+  /// tetapi antrean pengguna sebelumnya tidak ikut dihapus.
   Future<void> claimFor(String userId) => transaction(() async {
     if (await readValue(_ownerKey) == userId) return;
-    await clear();
+    await _clearCopies();
     await writeValue(_ownerKey, userId);
   });
 
+  /// Saat keluar: salinan data dan antrean milik pengguna itu.
   Future<void> clear() => transaction(() async {
-    for (final table in allTables) {
-      await delete(table).go();
+    final userId = await readValue(_ownerKey);
+    if (userId != null) {
+      await (delete(outboxRows)..where((t) => t.userId.equals(userId))).go();
     }
+    await _clearCopies();
   });
+
+  Future<void> _clearCopies() async {
+    for (final table in allTables) {
+      if (table != outboxRows) await delete(table).go();
+    }
+  }
 }
 
 final databaseProvider = Provider<AppDatabase>((ref) {

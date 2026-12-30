@@ -9,9 +9,11 @@ import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/update_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
 import '../../features/debts/presentation/customer_screen.dart';
+import '../../features/debts/presentation/debt_book_import_screen.dart';
 import '../../features/debts/presentation/debts_screen.dart';
 import '../../features/debts/presentation/pay_debt_screen.dart';
 import '../../features/expiring/presentation/expiring_screen.dart';
+import '../../features/history/domain/record.dart';
 import '../../features/history/presentation/history_screen.dart';
 import '../../features/history/presentation/record_detail_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -116,7 +118,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.prices,
-        builder: (context, state) => const PricesScreen(),
+        builder: (context, state) =>
+            PricesScreen(costlier: _extra<Set<String>>(state) ?? const {}),
       ),
       GoRoute(
         path: Routes.sell,
@@ -124,7 +127,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.purchase,
-        builder: (context, state) => const PurchaseScreen(),
+        builder: (context, state) => PurchaseScreen(
+          args: _extra<PurchaseArgs>(state) ?? const PurchaseArgs(),
+        ),
       ),
       GoRoute(
         path: Routes.debts,
@@ -169,7 +174,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.waste,
         builder: (context, state) =>
-            WasteScreen(productId: state.uri.queryParameters['product']),
+            WasteScreen(args: _extra<WasteArgs>(state) ?? const WasteArgs()),
       ),
       GoRoute(
         path: Routes.product(':id'),
@@ -183,8 +188,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.record(':id'),
-        builder: (context, state) =>
-            RecordDetailScreen(id: state.pathParameters['id']!),
+        builder: (context, state) => RecordDetailScreen(
+          id: state.pathParameters['id']!,
+          known: _extra<Record>(state),
+        ),
+      ),
+      GoRoute(
+        path: Routes.importDebts,
+        builder: (context, state) => const DebtBookImportScreen(),
       ),
       GoRoute(
         path: Routes.customer(':id'),
@@ -193,14 +204,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.payDebt(':id'),
-        builder: (context, state) =>
-            PayDebtScreen(id: state.pathParameters['id']!),
+        builder: (context, state) => PayDebtScreen(
+          id: state.pathParameters['id']!,
+          args: _extra<PayDebtArgs>(state) ?? const PayDebtArgs(),
+        ),
       ),
     ],
   );
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Isi awal layar. Hilang kalau rutenya dibuka langsung, jadi selalu opsional.
+T? _extra<T>(GoRouterState state) => switch (state.extra) {
+  final T extra => extra,
+  _ => null,
+};
 
 /// Menentukan layar yang boleh dibuka sesuai sesi dan peran.
 String? _redirect(Ref ref, String path) {
@@ -227,5 +246,6 @@ String? _redirect(Ref ref, String path) {
   if (account.role != Role.owner && Routes.isOwnerOnly(path)) {
     return Routes.home;
   }
+  if (path == Routes.purchase && !account.canPurchase) return Routes.home;
   return null;
 }

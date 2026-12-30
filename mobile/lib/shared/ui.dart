@@ -12,6 +12,7 @@ export '../core/strings.dart';
 export '../core/theme/app_dimens.dart';
 export '../core/theme/theme_context.dart';
 export 'error_text.dart';
+export 'save_record.dart';
 export 'widgets/basics.dart';
 export 'widgets/inputs.dart';
 export 'widgets/product_widgets.dart';

@@ -1,10 +1,11 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:stokwarung/core/dummy/dummy_data.dart';
 import 'package:stokwarung/core/strings.dart';
 
 import 'support/harness.dart';
+
+const _warung = 'Warung Bu Sri';
 
 void main() {
   setUpAll(loadAppFont);
@@ -21,13 +22,13 @@ void main() {
 
   testWidgets('empat tab membuka layarnya', (tester) async {
     await pumpApp(tester);
-    expect(title(dummyWarungName), findsOneWidget);
+    expect(title(_warung), findsOneWidget);
 
     for (final (tab, heading) in [
       (S.navProducts, S.navProducts),
       (S.navHistory, S.navHistory),
       (S.navMore, S.navMore),
-      (S.navHome, dummyWarungName),
+      (S.navHome, _warung),
     ]) {
       await tester.tap(nav(tab));
       await tester.pumpAndSettle();
@@ -38,10 +39,7 @@ void main() {
   testWidgets('judul layar memakai font aplikasi', (tester) async {
     await pumpApp(tester);
     final text = tester.widget<RichText>(
-      find.descendant(
-        of: title(dummyWarungName),
-        matching: find.byType(RichText),
-      ),
+      find.descendant(of: title(_warung), matching: find.byType(RichText)),
     );
     expect(text.text.style?.fontFamily, 'PlusJakartaSans');
   });

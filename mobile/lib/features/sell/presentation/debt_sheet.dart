@@ -2,9 +2,27 @@ import '../../../shared/ui.dart';
 import '../../debts/data/customers_provider.dart';
 import '../../debts/domain/customer.dart';
 
-/// Mengembalikan pesan sukses, atau `null` jika dibatalkan.
-Future<String?> showDebtSheet(BuildContext context, int total) =>
-    showModalBottomSheet<String>(
+/// Siapa yang kasbon dan berapa yang dibayar sekarang.
+class DebtChoice {
+  const DebtChoice({
+    required this.customer,
+    required this.paid,
+    required this.allowOverLimit,
+    this.newCustomer,
+  });
+
+  final Customer customer;
+  final int paid;
+
+  /// Sudah memilih "Tetap kasbon" di lembar ini.
+  final bool allowOverLimit;
+
+  /// Terisi jika pelanggannya baru dibuat di lembar ini.
+  final OutboxEntry? newCustomer;
+}
+
+Future<DebtChoice?> showDebtSheet(BuildContext context, int total) =>
+    showModalBottomSheet<DebtChoice>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
@@ -22,20 +40,53 @@ class _DebtSheet extends ConsumerStatefulWidget {
 }
 
 class _DebtSheetState extends ConsumerState<_DebtSheet> {
+  /// Cukup untuk dipilih sekali ketuk tanpa menggulir jauh.
+  static const _maxShown = 12;
+
   String _query = '';
   int _paid = 0;
   Customer? _customer;
+  OutboxEntry? _newCustomer;
+
+  void _choose(Customer customer, [OutboxEntry? created]) => setState(() {
+    _customer = customer;
+    _newCustomer = created;
+  });
+
+  void _create() {
+    final entry = customerEntry(name: _query);
+    _choose(Customer(id: entry.id, name: _query), entry);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final customers = ref
-        .watch(customersProvider)
-        .where((c) => c.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList();
+    final all = ref.watch(customersProvider);
+    final query = _query.toLowerCase();
+    // Yang sedang berutang dan paling baru bertransaksi lebih dulu.
+    final found = [
+      for (final c in all)
+        if (c.name.toLowerCase().contains(query)) c,
+    ]..sort((a, b) => b.balance.compareTo(a.balance));
+    final similar = [
+      for (final c in all)
+        if (query.length >= 3 &&
+            !found.contains(c) &&
+            isSimilarName(c.name, _query))
+          c,
+    ];
+    final isExact = found.any((c) => c.name.toLowerCase() == query);
     final customer = _customer;
     final tooMuch = _paid > widget.total;
     final after = (customer?.balance ?? 0) + widget.total - _paid;
     final limit = customer?.limit;
+    final isOver = limit != null && after > limit && _paid < widget.total;
+
+    Widget chip(Customer c, String label) => ChoiceChip(
+      label: Text(label),
+      selected: c.id == customer?.id,
+      onSelected: (_) => _choose(c),
+    );
+
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         AppSpace.screen,
@@ -60,28 +111,19 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
             hint: S.searchOrTypeName,
             onChanged: (value) => setState(() => _query = value.trim()),
           ),
-          const SectionTitle(S.oftenInDebt),
+          if (found.isNotEmpty) const SectionTitle(S.oftenInDebt),
+          if (found.isEmpty) const SizedBox(height: AppSpace.md),
           Wrap(
             spacing: AppSpace.sm,
             children: [
-              for (final c in customers)
-                ChoiceChip(
-                  label: Text(c.name),
-                  selected: c.id == customer?.id,
-                  onSelected: (_) => setState(() => _customer = c),
-                ),
-              if (customers.isEmpty)
+              for (final c in found.take(_maxShown)) chip(c, c.name),
+              for (final c in similar)
+                chip(c, S.didYouMean([c.name, ?c.note].join(' · '))),
+              if (_query.length >= 2 && !isExact)
                 ActionChip(
                   avatar: const Icon(Icons.person_add_alt),
                   label: Text(S.addNamed(_query)),
-                  onPressed: () => setState(
-                    () => _customer = Customer(
-                      id: 'baru',
-                      name: _query,
-                      balance: 0,
-                      lines: const [],
-                    ),
-                  ),
+                  onPressed: _create,
                 ),
             ],
           ),
@@ -108,7 +150,7 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
               value: formatRupiah(after),
               isStrong: true,
             ),
-            if (limit != null && after > limit) ...[
+            if (isOver) ...[
               const SizedBox(height: AppSpace.sm),
               Notice(
                 text: S.overLimit(
@@ -121,14 +163,16 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
           ],
           const SizedBox(height: AppSpace.lg),
           PrimaryButton(
-            label: S.saveDebt,
+            label: isOver ? S.owesAnyway : S.saveDebt,
             onPressed: customer == null || tooMuch
                 ? null
                 : () => Navigator.pop(
                     context,
-                    S.savedDebt(
-                      formatRupiah(widget.total - _paid),
-                      customer.name,
+                    DebtChoice(
+                      customer: customer,
+                      paid: _paid,
+                      allowOverLimit: isOver,
+                      newCustomer: _newCustomer,
                     ),
                   ),
           ),

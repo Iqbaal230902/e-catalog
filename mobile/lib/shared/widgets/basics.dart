@@ -15,7 +15,8 @@ class AppPage extends StatelessWidget {
     this.actions,
     this.bottom,
     this.fab,
-    this.isSample = false,
+    this.onRefresh,
+    this.isRefreshing = false,
     super.key,
   });
 
@@ -25,41 +26,95 @@ class AppPage extends StatelessWidget {
   final Widget? bottom;
   final Widget? fab;
 
-  /// Layar ini belum tersambung ke server dan memakai data contoh.
-  final bool isSample;
+  /// Tarik ke bawah untuk memuat ulang.
+  final Future<void> Function()? onRefresh;
+
+  /// Data lama masih tampil sementara yang baru dimuat.
+  final bool isRefreshing;
 
   @override
   Widget build(BuildContext context) {
+    // Bukan ListView: baris yang disisipkan (pesan error) akan membuat ulang
+    // kolom di bawahnya, sehingga isiannya hilang.
+    final body = SingleChildScrollView(
+      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.screen,
+        AppSpace.sm,
+        AppSpace.screen,
+        fab == null ? AppSpace.xl : 96,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    );
     return Scaffold(
-      appBar: AppBar(title: Text(title), actions: actions),
+      appBar: AppBar(
+        title: Text(title),
+        actions: actions,
+        bottom: isRefreshing ? const RefreshBar() : null,
+      ),
       floatingActionButton: fab,
       bottomNavigationBar: bottom == null ? null : BottomPanel(child: bottom!),
-      // Bukan ListView: baris yang disisipkan (pesan error) akan membuat ulang
-      // kolom di bawahnya, sehingga isiannya hilang.
-      body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          AppSpace.screen,
-          AppSpace.sm,
-          AppSpace.screen,
-          fab == null ? AppSpace.xl : 96,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [if (isSample) const SampleNotice(), ...children],
-        ),
-      ),
+      body: onRefresh == null
+          ? body
+          : RefreshIndicator(onRefresh: onRefresh!, child: body),
     );
   }
 }
 
-class SampleNotice extends StatelessWidget {
-  const SampleNotice({super.key});
+/// Garis tipis di bawah judul selama data disegarkan.
+class RefreshBar extends StatelessWidget implements PreferredSizeWidget {
+  const RefreshBar({super.key});
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(bottom: AppSpace.md),
-    child: Notice(text: S.sampleNotice, icon: Icons.science_outlined),
-  );
+  Size get preferredSize => const Size.fromHeight(2);
+
+  @override
+  Widget build(BuildContext context) =>
+      const LinearProgressIndicator(minHeight: 2);
+}
+
+/// Kerangka daftar selama data pertama kali dimuat.
+class ListSkeleton extends StatelessWidget {
+  const ListSkeleton({this.rows = 6, super.key});
+
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget block(double width, double height) => Container(
+      width: width,
+      height: height,
+      margin: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+      decoration: BoxDecoration(
+        color: context.colors.outline,
+        borderRadius: BorderRadius.circular(AppSpace.xs),
+      ),
+    );
+    return Semantics(
+      label: S.loading,
+      child: AppCard.rows(
+        rows: [
+          for (var i = 0; i < rows; i++)
+            Padding(
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: Row(
+                spacing: AppSpace.md,
+                children: [
+                  block(AppSize.minTouch, AppSize.minTouch),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [block(140, AppSpace.lg), block(90, AppSpace.lg)],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Panel yang menempel di bawah layar, tetap di atas keyboard.
@@ -375,20 +430,6 @@ class PrimaryButton extends StatelessWidget {
   );
 }
 
-/// Tampilan contoh: belum ada yang benar-benar disimpan.
-void showSaved(BuildContext context, String message) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 6),
-        persist: false,
-        action: SnackBarAction(label: S.undo, onPressed: () {}),
-      ),
-    );
-}
-
 /// Satu kalimat dan, jika ada, satu tombol tindakan.
 class EmptyState extends StatelessWidget {
   const EmptyState(this.message, {this.action, this.onAction, super.key});
@@ -422,6 +463,67 @@ void showMessage(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+
+/// Lembar bawah berisi formulir, tetap di atas keyboard.
+Future<T?> showFormSheet<T>(
+  BuildContext context, {
+  required String title,
+  required Widget child,
+}) => showModalBottomSheet<T>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (sheet) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      AppSpace.screen,
+      0,
+      AppSpace.screen,
+      AppSpace.lg + MediaQuery.viewInsetsOf(sheet).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: sheet.text.titleLarge),
+        const SizedBox(height: AppSpace.lg),
+        child,
+      ],
+    ),
+  ),
+);
+
+/// `true` untuk pilihan utama, `false` untuk kembali mengubah.
+Future<bool> askChoice(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String primary,
+  required String secondary,
+}) async =>
+    await showFormSheet<bool>(
+      context,
+      title: title,
+      child: Builder(
+        builder: (sheet) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(message),
+            const SizedBox(height: AppSpace.xl),
+            PrimaryButton(
+              label: primary,
+              onPressed: () => Navigator.pop(sheet, true),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(sheet, false),
+              child: Text(secondary),
+            ),
+          ],
+        ),
+      ),
+    ) ??
+    false;
 
 /// `true` hanya jika pengguna menekan tombol tindakan.
 Future<bool> confirm(

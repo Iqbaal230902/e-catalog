@@ -1,4 +1,5 @@
 import '../../../shared/ui.dart';
+import '../../history/presentation/history_screen.dart';
 import '../data/report_provider.dart';
 import 'sales_chart.dart';
 
@@ -10,36 +11,67 @@ class ReportsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
-  String _range = S.reportRanges[1];
-  String _sort = S.reportSorts.first;
+  static const _maxDays = 92;
+
+  int _choice = 1;
+  late ReportRange _range = _lastDays(7);
+  TopSort _sort = TopSort.amount;
+
+  ReportRange _lastDays(int days) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    return (from: DateUtils.addDaysToDate(today, 1 - days), to: today);
+  }
+
+  Future<void> _choose(int choice) async {
+    if (choice < 3) {
+      setState(() {
+        _choice = choice;
+        _range = _lastDays(const [1, 7, 30][choice]);
+      });
+      return;
+    }
+    final picked = await pickDates(context, _range.from, _range.to);
+    if (picked == null || !mounted) return;
+    if (daysBetween(picked.start, picked.end) >= _maxDays) {
+      showMessage(context, S.rangeTooLong);
+      return;
+    }
+    setState(() {
+      _choice = choice;
+      _range = (from: picked.start, to: picked.end);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final report = ref.watch(reportProvider);
-    final waste = report.waste.fold(0, (sum, w) => sum + w.cost);
-    final net =
-        report.grossProfit - waste - report.adjustment - report.writeOff;
-    int topValue(int sales, int profit, int wasted) =>
-        switch (S.reportSorts.indexOf(_sort)) {
-          0 => sales,
-          1 => profit,
-          _ => wasted,
-        };
-    final top = [
-      for (final t in report.top)
-        (name: t.name, value: topValue(t.sales, t.profit, t.waste)),
-    ]..sort((a, b) => b.value.compareTo(a.value));
-
+    final report = ref.watch(reportProvider(_range));
     return AppPage(
-      isSample: true,
       title: S.reportsTitle,
+      isRefreshing: report.isLoading && report.hasValue,
       children: [
         ChoiceChips(
           options: S.reportRanges,
-          selected: _range,
-          onSelected: (value) => setState(() => _range = value),
+          selected: S.reportRanges[_choice],
+          onSelected: (value) => _choose(S.reportRanges.indexOf(value)),
         ),
+        if (_choice == 3)
+          Muted(S.dateRange(formatDate(_range.from), formatDate(_range.to))),
         const SizedBox(height: AppSpace.md),
+        AsyncView(
+          value: report,
+          onRetry: () => ref.invalidate(reportProvider(_range)),
+          builder: (data) =>
+              data.isEmpty ? const EmptyState(S.noReport) : _content(data),
+        ),
+      ],
+    );
+  }
+
+  Widget _content(Report report) {
+    final top = ref.watch(topProductsProvider((_range, _sort)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,6 +83,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   style: context.text.displaySmall,
                 ),
               ),
+              Muted(S.salesCount(report.salesCount)),
               const SizedBox(height: AppSpace.sm),
               ValueRow(
                 label: S.grossProfit,
@@ -60,7 +93,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               const Divider(height: AppSpace.xl),
               ValueRow(label: S.cashIn, value: formatRupiah(report.cashIn)),
               ValueRow(label: S.newDebt, value: formatRupiah(report.newDebt)),
-              const Muted(S.cashDiffers),
+              if (report.cashIn != report.sales) const Muted(S.cashDiffers),
             ],
           ),
         ),
@@ -71,7 +104,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           child: Column(
             children: [
               for (final w in report.waste)
-                ValueRow(label: w.reason, value: formatRupiah(w.cost)),
+                ValueRow(
+                  label: S.wasteReason(w.reason),
+                  value: formatRupiah(w.cost),
+                ),
               ValueRow(
                 label: S.opnameDifference,
                 value: formatRupiah(report.adjustment),
@@ -83,7 +119,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               const Divider(height: AppSpace.xl),
               ValueRow(
                 label: S.profitAfterLoss,
-                value: formatRupiah(net),
+                value: formatRupiah(report.net),
                 isStrong: true,
               ),
             ],
@@ -94,20 +130,28 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         const SectionTitle(S.topProducts),
         ChoiceChips(
           options: S.reportSorts,
-          selected: _sort,
-          onSelected: (value) => setState(() => _sort = value),
+          selected: S.reportSorts[_sort.index],
+          onSelected: (value) => setState(
+            () => _sort = TopSort.values[S.reportSorts.indexOf(value)],
+          ),
         ),
         const SizedBox(height: AppSpace.sm),
-        AppCard(
-          child: Column(
-            children: [
-              for (final (i, t) in top.indexed)
-                ValueRow(
-                  label: '${i + 1}. ${t.name}',
-                  value: formatRupiah(t.value),
+        AsyncView(
+          value: top,
+          onRetry: () => ref.invalidate(topProductsProvider((_range, _sort))),
+          builder: (items) => items.isEmpty
+              ? const EmptyState(S.noTopProducts)
+              : AppCard(
+                  child: Column(
+                    children: [
+                      for (final (i, item) in items.indexed)
+                        ValueRow(
+                          label: '${i + 1}. ${item.name}',
+                          value: formatRupiah(item.value),
+                        ),
+                    ],
+                  ),
                 ),
-            ],
-          ),
         ),
       ],
     );

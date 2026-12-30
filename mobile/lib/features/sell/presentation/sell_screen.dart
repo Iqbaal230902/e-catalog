@@ -1,5 +1,6 @@
 import '../../../shared/ui.dart';
-import '../../../core/dummy/sample_providers.dart';
+import '../../auth/data/session.dart';
+import '../../products/data/products_provider.dart';
 import '../../products/domain/product.dart';
 import '../data/cart.dart';
 import 'debt_sheet.dart';
@@ -13,40 +14,126 @@ class SellScreen extends ConsumerStatefulWidget {
 }
 
 class _SellScreenState extends ConsumerState<SellScreen> {
+  final _search = TextEditingController();
   String _query = '';
+  bool _isBusy = false;
 
-  Future<void> _openSheet(Product product) async {
-    final line = await showQuantitySheet(context, product);
-    if (line != null) ref.read(cartProvider.notifier).add(line);
+  CartNotifier get _cart => ref.read(cartProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    // Draf dimuat begitu daftar barang siap, sekali saja.
+    ref.listenManual(
+      allProductsProvider,
+      fireImmediately: true,
+      (_, products) => Future.microtask(() {
+        if (mounted) _cart.restore(products);
+      }),
+    );
   }
 
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _hasRoom() {
+    if (ref.read(cartProvider).length < CartNotifier.maxLines) return true;
+    showMessage(context, S.tooManyLines);
+    return false;
+  }
+
+  Future<void> _openSheet(Product product) async {
+    if (!_hasRoom()) return;
+    final line = await showQuantitySheet(context, product);
+    if (line != null) _cart.add(line);
+  }
+
+  void _addOne(Product product, [ProductUnit? unit]) {
+    if (_hasRoom()) _cart.addOne(product, unit);
+  }
+
+  /// Pemindai dibuka lagi setelah setiap barang, sampai pengguna kembali.
   Future<void> _scan() async {
-    final code = await context.push<String>(Routes.scan);
-    if (code == null || !mounted) return;
-    final product = ref
-        .read(sampleProductsProvider)
-        .where((p) => p.hasBarcode(code))
-        .firstOrNull;
-    if (product == null) {
-      showMessage(context, S.unknownBarcode);
-    } else {
-      ref.read(cartProvider.notifier).addOne(product);
+    while (mounted) {
+      final code = await context.push<String>(Routes.scan);
+      if (code == null || !mounted) return;
+      final product = ref
+          .read(productsProvider)
+          .where((p) => p.hasBarcode(code))
+          .firstOrNull;
+      if (product == null) {
+        showMessage(context, S.unknownBarcode);
+        continue;
+      }
+      final unit = product.unitWithBarcode(code)!;
+      _addOne(product, unit);
+      showMessage(context, S.addedToCart(product.name, unit.name));
     }
   }
 
-  void _save(String message) {
-    ref.read(cartProvider.notifier).clear();
-    showSaved(context, message);
+  Future<void> _save({DebtChoice? debt}) async {
+    final lines = ref.read(cartProvider);
+    final total = cartTotal(lines);
+    final owed = total - (debt?.paid ?? total);
+    var entry = _cart.toEntry(customer: debt?.customer, paid: debt?.paid);
+    if (debt?.allowOverLimit ?? false) entry = entry.allowing('allowOverLimit');
+    setState(() => _isBusy = true);
+    final saved = await saveRecord(
+      context,
+      ref,
+      entry,
+      before: debt?.newCustomer,
+      draftKey: CartNotifier.draftKey,
+      message: owed > 0
+          ? S.savedDebt(formatRupiah(owed), debt!.customer.name)
+          : S.savedAmount(formatRupiah(total)),
+      resolve: {'PRICE_CHANGE_NOT_ALLOWED': _useListPrices},
+    );
+    if (saved != null) {
+      ref.read(sellHabitsProvider.notifier).sold(lines);
+      await _cart.clear();
+      _search.clear();
+      _query = '';
+    }
+    if (mounted) setState(() => _isBusy = false);
+  }
+
+  Future<OutboxEntry?> _useListPrices(ApiException error) async {
+    await ref.read(syncProvider.notifier).run();
+    if (!mounted) return null;
+    _cart.useListPrices(ref.read(allProductsProvider));
+    showMessage(context, errorText(error));
+    return null;
+  }
+
+  Future<void> _saveDebt() async {
+    final choice = await showDebtSheet(
+      context,
+      cartTotal(ref.read(cartProvider)),
+    );
+    if (choice != null && mounted) await _save(debt: choice);
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
-    final query = _query.toLowerCase().trim();
-    final products = ref
-        .watch(sampleProductsProvider)
-        .where((p) => p.name.toLowerCase().contains(query))
-        .toList();
+    final all = ref.watch(productsProvider);
+    final sync = ref.watch(syncProvider);
+    final counts = ref.watch(sellHabitsProvider).counts;
+    int sold(Product p) => counts[p.id] ?? 0;
+    final products =
+        [
+          for (final product in all)
+            if (product.name.toLowerCase().contains(_query)) product,
+        ]..sort((a, b) {
+          final order = sold(b).compareTo(sold(a));
+          return order != 0
+              ? order
+              : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
     // Android 14+ membesarkan angka besar lebih sedikit daripada teks 14 sp,
     // jadi ukuran kartu dihitung dari skala teksnya, bukan dari tinggi kartu.
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -65,15 +152,37 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-            sliver: SliverList.list(
-              children: [
-                const SampleNotice(),
-                SearchField(
-                  hint: S.searchProduct,
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-                const SectionTitle(S.oftenSold),
-              ],
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SearchField(
+                    controller: _search,
+                    hint: S.searchProduct,
+                    onChanged: (value) =>
+                        setState(() => _query = value.trim().toLowerCase()),
+                  ),
+                  if (all.isNotEmpty) const SectionTitle(S.oftenSold),
+                  if (products.isEmpty)
+                    switch (sync) {
+                      _ when all.isNotEmpty => const EmptyState(
+                        S.noProductFound,
+                      ),
+                      SyncState(hasData: true) => EmptyState(
+                        S.noProducts,
+                        action: ref.watch(isOwnerProvider)
+                            ? S.addFirstProduct
+                            : null,
+                        onAction: () => context.push(Routes.newProduct),
+                      ),
+                      SyncState(:final error?) => ErrorState(
+                        error: error,
+                        onRetry: ref.read(syncProvider.notifier).run,
+                      ),
+                      _ => const ListSkeleton(),
+                    },
+                ],
+              ),
             ),
           ),
           SliverPadding(
@@ -95,7 +204,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 product: products[i],
                 onTap: () => products[i].isWeighed
                     ? _openSheet(products[i])
-                    : ref.read(cartProvider.notifier).addOne(products[i]),
+                    : _addOne(products[i]),
                 onLongPress: () => _openSheet(products[i]),
               ),
             ),
@@ -103,7 +212,14 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         ],
       ),
       bottomNavigationBar: BottomPanel(
-        child: _CartPanel(cart: cart, onSaved: _save),
+        child: _CartPanel(
+          cart: cart,
+          isBusy: _isBusy,
+          onSave: _save,
+          onSaveDebt: ref.watch(accountProvider)?.canGiveCredit ?? false
+              ? _saveDebt
+              : null,
+        ),
       ),
     );
   }
@@ -171,19 +287,27 @@ class _SellTile extends StatelessWidget {
 }
 
 class _CartPanel extends ConsumerWidget {
-  const _CartPanel({required this.cart, required this.onSaved});
+  const _CartPanel({
+    required this.cart,
+    required this.isBusy,
+    required this.onSave,
+    required this.onSaveDebt,
+  });
 
   final List<CartLine> cart;
-  final ValueChanged<String> onSaved;
+  final bool isBusy;
+  final VoidCallback onSave;
+
+  /// `null` jika penjaga tidak boleh memberi kasbon.
+  final VoidCallback? onSaveDebt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final total = cartTotal(cart);
-    final isEmpty = cart.isEmpty;
+    final canSave = cart.isNotEmpty && !isBusy;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (isEmpty)
+        if (cart.isEmpty)
           const Muted(S.cartEmpty)
         else
           ConstrainedBox(
@@ -196,8 +320,9 @@ class _CartPanel extends ConsumerWidget {
                 final index = cart.length - 1 - i;
                 return _CartRow(
                   line: cart[index],
-                  onRemove: () =>
-                      ref.read(cartProvider.notifier).removeAt(index),
+                  onRemove: isBusy
+                      ? null
+                      : () => ref.read(cartProvider.notifier).removeAt(index),
                 );
               },
             ),
@@ -206,28 +331,23 @@ class _CartPanel extends ConsumerWidget {
         Row(
           children: [
             Expanded(child: Text(S.total, style: context.text.titleMedium)),
-            Text(formatRupiah(total), style: context.text.titleLarge),
+            Text(formatRupiah(cartTotal(cart)), style: context.text.titleLarge),
           ],
         ),
         const SizedBox(height: AppSpace.sm),
         Row(
           spacing: AppSpace.md,
           children: [
-            OutlinedButton(
-              onPressed: isEmpty
-                  ? null
-                  : () async {
-                      final message = await showDebtSheet(context, total);
-                      if (message != null) onSaved(message);
-                    },
-              child: const Text(S.debtsTitle),
-            ),
+            if (onSaveDebt != null)
+              OutlinedButton(
+                onPressed: canSave && cartTotal(cart) > 0 ? onSaveDebt : null,
+                child: const Text(S.debtsTitle),
+              ),
             Expanded(
-              child: FilledButton(
-                onPressed: isEmpty
-                    ? null
-                    : () => onSaved(S.savedAmount(formatRupiah(total))),
-                child: const Text(S.save),
+              child: PrimaryButton(
+                label: S.save,
+                isBusy: isBusy,
+                onPressed: canSave ? onSave : null,
               ),
             ),
           ],
@@ -241,7 +361,7 @@ class _CartRow extends StatelessWidget {
   const _CartRow({required this.line, required this.onRemove});
 
   final CartLine line;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/network/session_vault.dart';
+import 'core/sync/background.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,6 +16,7 @@ Future<void> main() async {
   });
   final vault = SessionVault(const SecureSessionStorage());
   await vault.load();
+  startBackgroundSync().ignore();
   runApp(
     ProviderScope(
       overrides: [sessionVaultProvider.overrideWithValue(vault)],

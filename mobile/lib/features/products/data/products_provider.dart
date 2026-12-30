@@ -1,29 +1,50 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network/api_exception.dart';
+import '../../../core/sync/sync_provider.dart';
 import '../../auth/data/session.dart';
 import '../domain/product.dart';
 import 'products_repository.dart';
 
-/// Semua barang di HP, termasuk yang diarsipkan. Dibuat ulang saat berganti akun.
-final allProductsProvider = StreamProvider<List<Product>>((ref) {
+export '../../../core/sync/sync_provider.dart' show syncProvider, SyncState;
+
+/// Barang menurut server. Dibuat ulang saat berganti akun.
+final _serverProductsProvider = StreamProvider<List<Product>>((ref) {
   ref.watch(accountProvider.select((account) => account?.userId));
   return ref.watch(productsRepositoryProvider).watchProducts();
 });
 
+/// Semua barang di HP, termasuk yang diarsipkan. Stoknya sudah dikurangi atau
+/// ditambah catatan yang belum terkirim.
+final allProductsProvider = Provider<List<Product>>((ref) {
+  final alertDays =
+      ref.watch(accountProvider.select((a) => a?.expiryAlertDays)) ?? 7;
+  final changes = <String, Decimal>{};
+  for (final entry in ref.watch(pendingProvider)) {
+    for (final MapEntry(:key, :value) in entry.stock.entries) {
+      changes[key] = (changes[key] ?? Decimal.zero) + value;
+    }
+  }
+  return [
+    for (final product
+        in ref.watch(_serverProductsProvider).value ?? const <Product>[])
+      product.shown(
+        change: changes[product.id] ?? Decimal.zero,
+        expiryAlertDays: alertDays,
+      ),
+  ];
+});
+
 final productsProvider = Provider<List<Product>>(
   (ref) => [
-    for (final product in ref.watch(allProductsProvider).value ?? const [])
+    for (final product in ref.watch(allProductsProvider))
       if (!product.isArchived) product,
   ],
 );
 
 final productProvider = Provider.family<Product?, String>(
-  (ref, id) => ref
-      .watch(allProductsProvider)
-      .value
-      ?.where((p) => p.id == id)
-      .firstOrNull,
+  (ref, id) =>
+      ref.watch(allProductsProvider).where((p) => p.id == id).firstOrNull,
 );
 
 final categoriesProvider = StreamProvider<List<Category>>((ref) {
@@ -37,48 +58,3 @@ final movementsProvider = FutureProvider.autoDispose
       ref.watch(productProvider(id).select((product) => product?.stock));
       return ref.watch(productsRepositoryProvider).movements(id);
     });
-
-class SyncState {
-  const SyncState({this.isRunning = false, this.hasData = false, this.error});
-
-  final bool isRunning;
-
-  /// Sinkronisasi pernah selesai, jadi daftar kosong berarti memang kosong.
-  final bool hasData;
-  final ApiException? error;
-}
-
-class SyncNotifier extends Notifier<SyncState> {
-  Future<void>? _running;
-
-  @override
-  SyncState build() {
-    ref.watch(accountProvider.select((account) => account?.userId));
-    _running = null;
-    return const SyncState();
-  }
-
-  Future<void> run() => _running ??= _run().whenComplete(() => _running = null);
-
-  Future<void> _run() async {
-    final account = ref.read(accountProvider);
-    if (account == null || account.mustChangePin) return;
-    final repository = ref.read(productsRepositoryProvider);
-    final hadData = await repository.hasSynced;
-    if (!_isStill(account)) return;
-    state = SyncState(isRunning: true, hasData: hadData);
-    try {
-      await repository.sync();
-      if (_isStill(account)) state = const SyncState(hasData: true);
-    } on ApiException catch (error) {
-      if (_isStill(account)) state = SyncState(hasData: hadData, error: error);
-    }
-  }
-
-  bool _isStill(Account account) =>
-      ref.mounted && ref.read(accountProvider)?.userId == account.userId;
-}
-
-final syncProvider = NotifierProvider<SyncNotifier, SyncState>(
-  SyncNotifier.new,
-);

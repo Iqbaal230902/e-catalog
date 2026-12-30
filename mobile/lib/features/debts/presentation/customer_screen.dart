@@ -1,13 +1,73 @@
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
-import '../../home/data/home_provider.dart';
+import '../../history/domain/record.dart';
 import '../data/customers_provider.dart';
 import '../domain/customer.dart';
+import 'customer_forms.dart';
 
 class CustomerScreen extends ConsumerWidget {
   const CustomerScreen({required this.id, super.key});
 
   final String id;
+
+  Future<void> _archive(
+    BuildContext context,
+    WidgetRef ref,
+    Customer customer,
+  ) async {
+    if (!customer.isArchived) {
+      final sure = await confirm(
+        context,
+        title: '${S.archive} ${customer.name}?',
+        message: S.archiveCustomerMessage,
+        action: S.archive,
+      );
+      if (!sure) return;
+    }
+    try {
+      await ref.read(customersRepositoryProvider).update(id, {
+        'archived': !customer.isArchived,
+      });
+      if (context.mounted) showMessage(context, S.saved);
+    } on ApiException catch (error) {
+      if (context.mounted) showMessage(context, errorText(error));
+    }
+  }
+
+  Future<void> _remind(
+    BuildContext context,
+    WidgetRef ref,
+    Customer customer,
+  ) async {
+    final phone = customer.phone;
+    if (phone == null) {
+      if (!ref.read(isOwnerProvider)) {
+        showMessage(context, S.needsPhone);
+        return;
+      }
+      await showCustomerForm(context, customer: customer);
+      return;
+    }
+    final text = await showFormSheet<String>(
+      context,
+      title: S.remindWhatsapp,
+      child: _ReminderForm(
+        S.reminder(
+          customer.name,
+          ref.read(accountProvider)?.warungName ?? S.appName,
+          formatRupiah(customer.balance),
+        ),
+      ),
+    );
+    if (text == null) return;
+    final isOpened = await launchUrl(
+      Uri.https('wa.me', '/${waNumber(phone)}', {'text': text}),
+      mode: LaunchMode.externalApplication,
+    ).catchError((_) => false);
+    if (!isOpened && context.mounted) showMessage(context, S.whatsappFailed);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -18,20 +78,39 @@ class CustomerScreen extends ConsumerWidget {
         children: [EmptyState(S.noCustomerFound)],
       );
     }
-    final warung = ref.watch(warungNameProvider);
+    final book = ref.watch(debtBookProvider(id));
+    final pending = [
+      for (final entry in ref.watch(pendingProvider))
+        if (entry.customerId == id && entry.debt != 0) entry,
+    ];
     final about = [?customer.note, ?customer.phone].join(' · ');
     return AppPage(
-      isSample: true,
       title: customer.name,
+      isRefreshing: book.value?.isRefreshing ?? false,
       actions: [
         if (ref.watch(isOwnerProvider))
           PopupMenuButton<void>(
             itemBuilder: (_) => [
-              for (final action in S.customerActions)
-                PopupMenuItem(
-                  onTap: () => showSaved(context, action),
-                  child: Text(action),
+              for (final (label, action) in [
+                (
+                  S.editDataAndLimit,
+                  () => showCustomerForm(context, customer: customer),
                 ),
+                (
+                  S.addOldDebt,
+                  () => showAdjustForm(context, customer, isWriteOff: false),
+                ),
+                if (customer.balance > 0)
+                  (
+                    S.writeOff,
+                    () => showAdjustForm(context, customer, isWriteOff: true),
+                  ),
+                (
+                  customer.isArchived ? S.restore : S.archive,
+                  () => _archive(context, ref, customer),
+                ),
+              ])
+                PopupMenuItem(onTap: action, child: Text(label)),
             ],
           ),
       ],
@@ -65,56 +144,142 @@ class CustomerScreen extends ConsumerWidget {
         if (customer.balance > 0) ...[
           const SizedBox(height: AppSpace.sm),
           OutlinedButton.icon(
-            onPressed: () => _remind(context, customer, warung),
+            onPressed: () => _remind(context, ref, customer),
             icon: const Icon(Icons.chat_outlined),
             label: const Text(S.remindWhatsapp),
           ),
         ],
         const SectionTitle(S.debtBook),
-        AppCard.rows(
-          rows: [
-            for (final line in customer.lines)
-              Padding(
-                padding: const EdgeInsets.all(AppSpace.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ValueRow(
-                      label: line.title,
-                      value:
-                          '${line.amount > 0 ? '+' : ''}${formatNumber(line.amount)}',
-                      isStrong: true,
-                      color: line.amount < 0 ? context.colors.primary : null,
-                    ),
-                    Muted(
-                      S.lineInfo(
-                        formatWhen(line.at),
-                        formatNumber(line.balanceAfter),
+        if (pending.isNotEmpty) ...[
+          AppCard.rows(
+            rows: [
+              for (final entry in pending.reversed)
+                _BookRow(
+                  title: entry.kind == OutboxKind.payment ? S.pay : S.typeSale,
+                  amount: entry.debt,
+                  detail: '${formatWhen(entry.at)} · ${S.waitingSignal}',
+                  onTap: () => context.push(Routes.outbox),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+        ],
+        LoadedView(
+          value: book,
+          onRetry: () => ref.invalidate(debtBookProvider(id)),
+          builder: (lines) => lines.isEmpty
+              ? const EmptyState(S.noDebtLines)
+              : AppCard.rows(
+                  rows: [
+                    for (final line in lines)
+                      _BookRow(
+                        title: S.debtLineTitle(
+                          line.kind,
+                          isReversal: line.isReversal,
+                        ),
+                        amount: line.amount,
+                        detail: [
+                          S.lineInfo(
+                            formatWhen(line.at),
+                            formatNumber(line.balanceAfter),
+                          ),
+                          line.by,
+                          ?line.note,
+                        ].join(' · '),
+                        onTap: () => _open(context, customer, line),
                       ),
-                    ),
                   ],
                 ),
-              ),
-          ],
         ),
       ],
     );
   }
 
-  void _remind(BuildContext context, Customer customer, String warung) =>
-      showDialog<void>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text(S.remindWhatsapp),
-          content: Text(
-            S.reminder(customer.name, warung, formatRupiah(customer.balance)),
+  void _open(BuildContext context, Customer customer, DebtLine line) {
+    if (line.kind == 'SALE') {
+      context.push(Routes.record(line.sourceId));
+      return;
+    }
+    context.push(
+      Routes.record(line.sourceId),
+      extra: Record(
+        id: line.sourceId,
+        type: RecordType.of(line.kind, isDebtRecord: true),
+        at: line.at,
+        by: line.by,
+        byId: '',
+        amount: line.amount.abs(),
+        customer: customer.name,
+        note: line.note,
+        isVoided: line.isReversal,
+        canVoid: line.canVoid,
+      ),
+    );
+  }
+}
+
+class _BookRow extends StatelessWidget {
+  const _BookRow({
+    required this.title,
+    required this.amount,
+    required this.detail,
+    required this.onTap,
+  });
+
+  final String title;
+  final int amount;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ValueRow(
+            label: title,
+            value: '${amount > 0 ? '+' : ''}${formatNumber(amount)}',
+            isStrong: true,
+            color: amount < 0 ? context.colors.primary : null,
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog),
-              child: const Text(S.close),
-            ),
-          ],
-        ),
-      );
+          Muted(detail),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ReminderForm extends StatefulWidget {
+  const _ReminderForm(this.initial);
+
+  final String initial;
+
+  @override
+  State<_ReminderForm> createState() => _ReminderFormState();
+}
+
+class _ReminderFormState extends State<_ReminderForm> {
+  late String _text = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextFormField(
+        initialValue: _text,
+        minLines: 3,
+        maxLines: 6,
+        onChanged: (value) => _text = value,
+      ),
+      const SizedBox(height: AppSpace.lg),
+      PrimaryButton(
+        label: S.openWhatsapp,
+        icon: Icons.chat_outlined,
+        onPressed: () => Navigator.pop(context, _text),
+      ),
+    ],
+  );
 }

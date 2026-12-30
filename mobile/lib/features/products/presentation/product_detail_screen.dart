@@ -2,6 +2,8 @@ import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
+import '../../purchase/presentation/purchase_screen.dart';
+import '../../waste/presentation/waste_screen.dart';
 import '../data/products_provider.dart';
 import '../data/products_repository.dart';
 import '../domain/product.dart';
@@ -107,30 +109,33 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           ),
         ),
         const SizedBox(height: AppSpace.md),
-        const IntrinsicHeight(
+        IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSpace.sm,
             children: [
-              Expanded(
+              const Expanded(
                 child: _QuickAction(
                   Icons.point_of_sale,
                   S.recordSell,
                   Routes.sell,
                 ),
               ),
-              Expanded(
-                child: _QuickAction(
-                  Icons.move_to_inbox,
-                  S.recordPurchase,
-                  Routes.purchase,
+              if (ref.watch(accountProvider)?.canPurchase ?? false)
+                Expanded(
+                  child: _QuickAction(
+                    Icons.move_to_inbox,
+                    S.recordPurchase,
+                    Routes.purchase,
+                    extra: PurchaseArgs(items: {id: null}),
+                  ),
                 ),
-              ),
               Expanded(
                 child: _QuickAction(
                   Icons.delete_outline,
                   S.damaged,
                   Routes.waste,
+                  extra: WasteArgs(productId: id),
                 ),
               ),
             ],
@@ -166,11 +171,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 }
 
 class _QuickAction extends StatelessWidget {
-  const _QuickAction(this.icon, this.label, this.route);
+  const _QuickAction(this.icon, this.label, this.route, {this.extra});
 
   final IconData icon;
   final String label;
   final String route;
+
+  /// Barang ini langsung terisi di formulirnya.
+  final Object? extra;
 
   @override
   Widget build(BuildContext context) => AppCard(
@@ -178,7 +186,7 @@ class _QuickAction extends StatelessWidget {
       vertical: AppSpace.md,
       horizontal: AppSpace.xs,
     ),
-    onTap: () => context.push(route),
+    onTap: () => context.push(route, extra: extra),
     child: Column(
       children: [
         Icon(icon, color: context.colors.primary),

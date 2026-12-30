@@ -4,7 +4,7 @@ part of 'app_database.dart';
 
 // ignore_for_file: type=lint
 class $ProductRowsTable extends ProductRows
-    with TableInfo<$ProductRowsTable, ProductRow> {
+    with TableInfo<$ProductRowsTable, EntityRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -38,7 +38,7 @@ class $ProductRowsTable extends ProductRows
   static const String $name = 'product_rows';
   @override
   VerificationContext validateIntegrity(
-    Insertable<ProductRow> instance, {
+    Insertable<EntityRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -62,9 +62,9 @@ class $ProductRowsTable extends ProductRows
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  ProductRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  EntityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ProductRow(
+    return EntityRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -82,70 +82,7 @@ class $ProductRowsTable extends ProductRows
   }
 }
 
-class ProductRow extends DataClass implements Insertable<ProductRow> {
-  final String id;
-  final String payload;
-  const ProductRow({required this.id, required this.payload});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<String>(id);
-    map['payload'] = Variable<String>(payload);
-    return map;
-  }
-
-  ProductRowsCompanion toCompanion(bool nullToAbsent) {
-    return ProductRowsCompanion(id: Value(id), payload: Value(payload));
-  }
-
-  factory ProductRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ProductRow(
-      id: serializer.fromJson<String>(json['id']),
-      payload: serializer.fromJson<String>(json['payload']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<String>(id),
-      'payload': serializer.toJson<String>(payload),
-    };
-  }
-
-  ProductRow copyWith({String? id, String? payload}) =>
-      ProductRow(id: id ?? this.id, payload: payload ?? this.payload);
-  ProductRow copyWithCompanion(ProductRowsCompanion data) {
-    return ProductRow(
-      id: data.id.present ? data.id.value : this.id,
-      payload: data.payload.present ? data.payload.value : this.payload,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ProductRow(')
-          ..write('id: $id, ')
-          ..write('payload: $payload')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, payload);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ProductRow &&
-          other.id == this.id &&
-          other.payload == this.payload);
-}
-
-class ProductRowsCompanion extends UpdateCompanion<ProductRow> {
+class ProductRowsCompanion extends UpdateCompanion<EntityRow> {
   final Value<String> id;
   final Value<String> payload;
   final Value<int> rowid;
@@ -160,7 +97,7 @@ class ProductRowsCompanion extends UpdateCompanion<ProductRow> {
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        payload = Value(payload);
-  static Insertable<ProductRow> custom({
+  static Insertable<EntityRow> custom({
     Expression<String>? id,
     Expression<String>? payload,
     Expression<int>? rowid,
@@ -202,6 +139,150 @@ class ProductRowsCompanion extends UpdateCompanion<ProductRow> {
   @override
   String toString() {
     return (StringBuffer('ProductRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CustomerRowsTable extends CustomerRows
+    with TableInfo<$CustomerRowsTable, EntityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CustomerRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'customer_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EntityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EntityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EntityRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $CustomerRowsTable createAlias(String alias) {
+    return $CustomerRowsTable(attachedDatabase, alias);
+  }
+}
+
+class CustomerRowsCompanion extends UpdateCompanion<EntityRow> {
+  final Value<String> id;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const CustomerRowsCompanion({
+    this.id = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CustomerRowsCompanion.insert({
+    required String id,
+    required String payload,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       payload = Value(payload);
+  static Insertable<EntityRow> custom({
+    Expression<String>? id,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CustomerRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return CustomerRowsCompanion(
+      id: id ?? this.id,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CustomerRowsCompanion(')
           ..write('id: $id, ')
           ..write('payload: $payload, ')
           ..write('rowid: $rowid')
@@ -677,20 +758,367 @@ class SyncValuesCompanion extends UpdateCompanion<SyncValue> {
   }
 }
 
+class $OutboxRowsTable extends OutboxRows
+    with TableInfo<$OutboxRowsTable, OutboxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seqMeta = const VerificationMeta('seq');
+  @override
+  late final GeneratedColumn<int> seq = GeneratedColumn<int>(
+    'seq',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [seq, id, userId, status, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('seq')) {
+      context.handle(
+        _seqMeta,
+        seq.isAcceptableOrUnknown(data['seq']!, _seqMeta),
+      );
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {seq};
+  @override
+  OutboxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxRow(
+      seq: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}seq'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $OutboxRowsTable createAlias(String alias) {
+    return $OutboxRowsTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxRow extends DataClass implements Insertable<OutboxRow> {
+  final int seq;
+
+  /// `clientRef`, atau id pelanggan baru.
+  final String id;
+  final String userId;
+  final String status;
+  final String payload;
+  const OutboxRow({
+    required this.seq,
+    required this.id,
+    required this.userId,
+    required this.status,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['seq'] = Variable<int>(seq);
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['status'] = Variable<String>(status);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  OutboxRowsCompanion toCompanion(bool nullToAbsent) {
+    return OutboxRowsCompanion(
+      seq: Value(seq),
+      id: Value(id),
+      userId: Value(userId),
+      status: Value(status),
+      payload: Value(payload),
+    );
+  }
+
+  factory OutboxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxRow(
+      seq: serializer.fromJson<int>(json['seq']),
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      status: serializer.fromJson<String>(json['status']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'seq': serializer.toJson<int>(seq),
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'status': serializer.toJson<String>(status),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  OutboxRow copyWith({
+    int? seq,
+    String? id,
+    String? userId,
+    String? status,
+    String? payload,
+  }) => OutboxRow(
+    seq: seq ?? this.seq,
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    status: status ?? this.status,
+    payload: payload ?? this.payload,
+  );
+  OutboxRow copyWithCompanion(OutboxRowsCompanion data) {
+    return OutboxRow(
+      seq: data.seq.present ? data.seq.value : this.seq,
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      status: data.status.present ? data.status.value : this.status,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxRow(')
+          ..write('seq: $seq, ')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('status: $status, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(seq, id, userId, status, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxRow &&
+          other.seq == this.seq &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.status == this.status &&
+          other.payload == this.payload);
+}
+
+class OutboxRowsCompanion extends UpdateCompanion<OutboxRow> {
+  final Value<int> seq;
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> status;
+  final Value<String> payload;
+  const OutboxRowsCompanion({
+    this.seq = const Value.absent(),
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.payload = const Value.absent(),
+  });
+  OutboxRowsCompanion.insert({
+    this.seq = const Value.absent(),
+    required String id,
+    required String userId,
+    required String status,
+    required String payload,
+  }) : id = Value(id),
+       userId = Value(userId),
+       status = Value(status),
+       payload = Value(payload);
+  static Insertable<OutboxRow> custom({
+    Expression<int>? seq,
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? status,
+    Expression<String>? payload,
+  }) {
+    return RawValuesInsertable({
+      if (seq != null) 'seq': seq,
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (status != null) 'status': status,
+      if (payload != null) 'payload': payload,
+    });
+  }
+
+  OutboxRowsCompanion copyWith({
+    Value<int>? seq,
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? status,
+    Value<String>? payload,
+  }) {
+    return OutboxRowsCompanion(
+      seq: seq ?? this.seq,
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      status: status ?? this.status,
+      payload: payload ?? this.payload,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (seq.present) {
+      map['seq'] = Variable<int>(seq.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxRowsCompanion(')
+          ..write('seq: $seq, ')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('status: $status, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ProductRowsTable productRows = $ProductRowsTable(this);
+  late final $CustomerRowsTable customerRows = $CustomerRowsTable(this);
   late final $CategoryRowsTable categoryRows = $CategoryRowsTable(this);
   late final $SyncValuesTable syncValues = $SyncValuesTable(this);
+  late final $OutboxRowsTable outboxRows = $OutboxRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     productRows,
+    customerRows,
     categoryRows,
     syncValues,
+    outboxRows,
   ];
 }
 
@@ -768,17 +1196,17 @@ class $$ProductRowsTableTableManager
         RootTableManager<
           _$AppDatabase,
           $ProductRowsTable,
-          ProductRow,
+          EntityRow,
           $$ProductRowsTableFilterComposer,
           $$ProductRowsTableOrderingComposer,
           $$ProductRowsTableAnnotationComposer,
           $$ProductRowsTableCreateCompanionBuilder,
           $$ProductRowsTableUpdateCompanionBuilder,
           (
-            ProductRow,
-            BaseReferences<_$AppDatabase, $ProductRowsTable, ProductRow>,
+            EntityRow,
+            BaseReferences<_$AppDatabase, $ProductRowsTable, EntityRow>,
           ),
-          ProductRow,
+          EntityRow,
           PrefetchHooks Function()
         > {
   $$ProductRowsTableTableManager(_$AppDatabase db, $ProductRowsTable table)
@@ -810,8 +1238,8 @@ class $$ProductRowsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ProductRowsTable, ProductRow>(table),
-                  BaseReferences<_$AppDatabase, $ProductRowsTable, ProductRow>(
+                  e.readTable<$ProductRowsTable, EntityRow>(table),
+                  BaseReferences<_$AppDatabase, $ProductRowsTable, EntityRow>(
                     db,
                     table,
                     e,
@@ -828,17 +1256,158 @@ typedef $$ProductRowsTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $ProductRowsTable,
-      ProductRow,
+      EntityRow,
       $$ProductRowsTableFilterComposer,
       $$ProductRowsTableOrderingComposer,
       $$ProductRowsTableAnnotationComposer,
       $$ProductRowsTableCreateCompanionBuilder,
       $$ProductRowsTableUpdateCompanionBuilder,
-      (
-        ProductRow,
-        BaseReferences<_$AppDatabase, $ProductRowsTable, ProductRow>,
-      ),
-      ProductRow,
+      (EntityRow, BaseReferences<_$AppDatabase, $ProductRowsTable, EntityRow>),
+      EntityRow,
+      PrefetchHooks Function()
+    >;
+typedef $$CustomerRowsTableCreateCompanionBuilder =
+    CustomerRowsCompanion Function({
+      required String id,
+      required String payload,
+      Value<int> rowid,
+    });
+typedef $$CustomerRowsTableUpdateCompanionBuilder =
+    CustomerRowsCompanion Function({
+      Value<String> id,
+      Value<String> payload,
+      Value<int> rowid,
+    });
+
+class $$CustomerRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $CustomerRowsTable> {
+  $$CustomerRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CustomerRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CustomerRowsTable> {
+  $$CustomerRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CustomerRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CustomerRowsTable> {
+  $$CustomerRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$CustomerRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CustomerRowsTable,
+          EntityRow,
+          $$CustomerRowsTableFilterComposer,
+          $$CustomerRowsTableOrderingComposer,
+          $$CustomerRowsTableAnnotationComposer,
+          $$CustomerRowsTableCreateCompanionBuilder,
+          $$CustomerRowsTableUpdateCompanionBuilder,
+          (
+            EntityRow,
+            BaseReferences<_$AppDatabase, $CustomerRowsTable, EntityRow>,
+          ),
+          EntityRow,
+          PrefetchHooks Function()
+        > {
+  $$CustomerRowsTableTableManager(_$AppDatabase db, $CustomerRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CustomerRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CustomerRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CustomerRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<String> payload = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => CustomerRowsCompanion(id: id, payload: payload, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String payload,
+                Value<int> rowid = const Value.absent(),
+              }) => CustomerRowsCompanion.insert(
+                id: id,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CustomerRowsTable, EntityRow>(table),
+                  BaseReferences<_$AppDatabase, $CustomerRowsTable, EntityRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CustomerRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CustomerRowsTable,
+      EntityRow,
+      $$CustomerRowsTableFilterComposer,
+      $$CustomerRowsTableOrderingComposer,
+      $$CustomerRowsTableAnnotationComposer,
+      $$CustomerRowsTableCreateCompanionBuilder,
+      $$CustomerRowsTableUpdateCompanionBuilder,
+      (EntityRow, BaseReferences<_$AppDatabase, $CustomerRowsTable, EntityRow>),
+      EntityRow,
       PrefetchHooks Function()
     >;
 typedef $$CategoryRowsTableCreateCompanionBuilder =
@@ -1154,14 +1723,216 @@ typedef $$SyncValuesTableProcessedTableManager =
       SyncValue,
       PrefetchHooks Function()
     >;
+typedef $$OutboxRowsTableCreateCompanionBuilder = OutboxRowsCompanion Function({
+  Value<int> seq,
+  required String id,
+  required String userId,
+  required String status,
+  required String payload,
+});
+typedef $$OutboxRowsTableUpdateCompanionBuilder = OutboxRowsCompanion Function({
+  Value<int> seq,
+  Value<String> id,
+  Value<String> userId,
+  Value<String> status,
+  Value<String> payload,
+});
+
+class $$OutboxRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $OutboxRowsTable> {
+  $$OutboxRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OutboxRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OutboxRowsTable> {
+  $$OutboxRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get seq => $composableBuilder(
+    column: $table.seq,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OutboxRowsTable> {
+  $$OutboxRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get seq =>
+      $composableBuilder(column: $table.seq, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$OutboxRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OutboxRowsTable,
+          OutboxRow,
+          $$OutboxRowsTableFilterComposer,
+          $$OutboxRowsTableOrderingComposer,
+          $$OutboxRowsTableAnnotationComposer,
+          $$OutboxRowsTableCreateCompanionBuilder,
+          $$OutboxRowsTableUpdateCompanionBuilder,
+          (
+            OutboxRow,
+            BaseReferences<_$AppDatabase, $OutboxRowsTable, OutboxRow>,
+          ),
+          OutboxRow,
+          PrefetchHooks Function()
+        > {
+  $$OutboxRowsTableTableManager(_$AppDatabase db, $OutboxRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+              }) => OutboxRowsCompanion(
+                seq: seq,
+                id: id,
+                userId: userId,
+                status: status,
+                payload: payload,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> seq = const Value.absent(),
+                required String id,
+                required String userId,
+                required String status,
+                required String payload,
+              }) => OutboxRowsCompanion.insert(
+                seq: seq,
+                id: id,
+                userId: userId,
+                status: status,
+                payload: payload,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutboxRowsTable, OutboxRow>(table),
+                  BaseReferences<_$AppDatabase, $OutboxRowsTable, OutboxRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OutboxRowsTable,
+      OutboxRow,
+      $$OutboxRowsTableFilterComposer,
+      $$OutboxRowsTableOrderingComposer,
+      $$OutboxRowsTableAnnotationComposer,
+      $$OutboxRowsTableCreateCompanionBuilder,
+      $$OutboxRowsTableUpdateCompanionBuilder,
+      (OutboxRow, BaseReferences<_$AppDatabase, $OutboxRowsTable, OutboxRow>),
+      OutboxRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
   $$ProductRowsTableTableManager get productRows =>
       $$ProductRowsTableTableManager(_db, _db.productRows);
+  $$CustomerRowsTableTableManager get customerRows =>
+      $$CustomerRowsTableTableManager(_db, _db.customerRows);
   $$CategoryRowsTableTableManager get categoryRows =>
       $$CategoryRowsTableTableManager(_db, _db.categoryRows);
   $$SyncValuesTableTableManager get syncValues =>
       $$SyncValuesTableTableManager(_db, _db.syncValues);
+  $$OutboxRowsTableTableManager get outboxRows =>
+      $$OutboxRowsTableTableManager(_db, _db.outboxRows);
 }

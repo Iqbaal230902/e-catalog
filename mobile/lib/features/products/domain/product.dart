@@ -46,9 +46,8 @@ class Product {
     this.nearestExpiry,
     this.imageUrl,
     this.isArchived = false,
-    Decimal? dailySales,
-    this.receivedDaysAgo,
-  }) : dailySales = dailySales ?? Decimal.zero;
+    this.expiryAlertDays = 7,
+  });
 
   factory Product.fromJson(Json json) {
     final units = [
@@ -97,9 +96,8 @@ class Product {
   final String? imageUrl;
   final bool isArchived;
 
-  /// Baru ada di data contoh, dari API saran belanja di Sprint 4.
-  final Decimal dailySales;
-  final int? receivedDaysAgo;
+  /// Pengaturan warung untuk barang kemasan.
+  final int expiryAlertDays;
 
   ProductUnit get base => units.first;
 
@@ -133,42 +131,38 @@ class Product {
     return stock <= minStock ? StockStatus.low : StockStatus.ok;
   }
 
-  /// Batas peringatan: 1 hari untuk segar, 7 hari untuk kemasan.
+  /// Batas peringatan: 1 hari untuk segar, sesuai pengaturan untuk kemasan.
   bool get needsSelling =>
       stock > Decimal.zero &&
       expiresInDays != null &&
-      expiresInDays! <= (isFresh ? 1 : 7);
+      expiresInDays! <= (isFresh ? 1 : expiryAlertDays);
 
-  bool get runsOutSoon => status == StockStatus.ok && stock < dailySales;
+  ProductUnit? unitById(String id) =>
+      units.where((unit) => unit.id == id).firstOrNull;
 
-  bool hasBarcode(String code) => activeUnits.any(
-    (unit) => unit.barcode?.toLowerCase() == code.toLowerCase(),
-  );
+  ProductUnit? unitWithBarcode(String code) => activeUnits
+      .where((unit) => unit.barcode?.toLowerCase() == code.toLowerCase())
+      .firstOrNull;
 
-  /// Saran belanja, prd-backend.md bagian 7.
-  Decimal get suggestedQty {
-    final days = isFresh ? ((freshDays ?? 2) < 2 ? 1 : 2) : 7;
-    final byMinimum = minStock * Decimal.fromInt(2);
-    final bySales = dailySales * Decimal.fromInt(days);
-    final target = byMinimum > bySales ? byMinimum : bySales;
-    final needed = (target - (stock < Decimal.zero ? Decimal.zero : stock))
-        .ceil();
-    return needed < Decimal.one ? Decimal.one : needed;
-  }
+  bool hasBarcode(String code) => unitWithBarcode(code) != null;
 
-  Product withoutCost() => Product(
-    id: id,
-    name: name,
-    isFresh: isFresh,
-    categoryId: categoryId,
-    units: units,
-    stock: stock,
-    minStock: minStock,
-    dailySales: dailySales,
-    receivedDaysAgo: receivedDaysAgo,
-    freshDays: freshDays,
-    nearestExpiry: nearestExpiry,
-  );
+  /// Yang ditampilkan: angka server ditambah [change] dari antrean.
+  Product shown({required Decimal change, required int expiryAlertDays}) =>
+      Product(
+        id: id,
+        name: name,
+        isFresh: isFresh,
+        categoryId: categoryId,
+        units: units,
+        stock: stock + change,
+        minStock: minStock,
+        avgCost: avgCost,
+        freshDays: freshDays,
+        nearestExpiry: nearestExpiry,
+        imageUrl: imageUrl,
+        isArchived: isArchived,
+        expiryAlertDays: expiryAlertDays,
+      );
 }
 
 class Category {

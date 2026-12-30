@@ -1,45 +1,110 @@
 import 'package:decimal/decimal.dart';
 
 import '../../../shared/ui.dart';
-import '../../../core/dummy/sample_providers.dart';
-import '../../products/domain/product.dart';
+import '../../auth/data/session.dart';
+import '../../products/data/products_provider.dart';
+import '../../settings/data/suppliers_provider.dart';
+import '../data/purchase_draft.dart';
+
+/// Isi awal: dari Daftar Belanja, dari halaman barang, atau dari catatan yang ditolak.
+class PurchaseArgs {
+  const PurchaseArgs({this.items = const {}, this.fixing});
+
+  final Map<String, Decimal?> items;
+  final OutboxEntry? fixing;
+}
 
 class PurchaseScreen extends ConsumerStatefulWidget {
-  const PurchaseScreen({super.key});
+  const PurchaseScreen({this.args = const PurchaseArgs(), super.key});
+
+  final PurchaseArgs args;
 
   @override
   ConsumerState<PurchaseScreen> createState() => _PurchaseScreenState();
 }
 
-class _PurchaseLine {
-  _PurchaseLine(this.product, this.qty, this.total);
-
-  final Product product;
-  String qty;
-  int? total;
-
-  int? get costPerUnit {
-    final amount = parseQty(qty);
-    if (amount == null || amount <= Decimal.zero || total == null) return null;
-    return (total! / amount.toDouble()).round();
-  }
-}
-
 class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
-  late final List<_PurchaseLine> _lines = [
-    for (final (id, qty, total) in [
-      ('cabai', '5', 240000),
-      ('susu', '12', 68400),
-    ])
-      if (ref.read(sampleProductProvider(id)) case final product?)
-        _PurchaseLine(product, qty, total),
-  ];
+  late final List<PurchaseLine> _lines = _initialLines();
+  late String? _supplierId = widget.args.fixing?.body['supplierId'] as String?;
+  late String _note = widget.args.fixing?.body['note'] as String? ?? '';
+  bool _isBusy = false;
+  bool _showErrors = false;
+
+  List<PurchaseLine> _initialLines() {
+    final products = ref.read(productsProvider);
+    if (widget.args.fixing case final entry?) {
+      return purchaseLinesOf(entry, products);
+    }
+    return [
+      for (final MapEntry(key: id, value: qty) in widget.args.items.entries)
+        for (final product in products)
+          if (product.id == id)
+            PurchaseLine(product, qtyText: qty == null ? '' : editableQty(qty)),
+    ];
+  }
+
+  Future<void> _add() async {
+    final product = await pickProduct(context, ref.read(productsProvider));
+    if (product != null) setState(() => _lines.add(PurchaseLine(product)));
+  }
+
+  Future<void> _save() async {
+    setState(() => _showErrors = true);
+    if (_lines.any((line) => line.qty == null || line.total == null)) {
+      showMessage(context, S.checkInput);
+      return;
+    }
+    final fixing = widget.args.fixing;
+    final entry = purchaseEntry(
+      _lines,
+      supplierId: _supplierId,
+      note: _note.trim().isEmpty ? null : _note.trim(),
+      at: fixing == null || fixing.errorCode == 'OCCURRED_AT_TOO_OLD'
+          ? null
+          : fixing.at,
+    );
+    final costlier = {
+      for (final line in _lines)
+        if (line.isCostlier) line.product.id,
+    };
+    setState(() => _isBusy = true);
+    final saved = await saveRecord(
+      context,
+      ref,
+      entry,
+      message: S.savedAmount(formatRupiah(entry.amount)),
+    );
+    if (!mounted) return;
+    setState(() => _isBusy = false);
+    if (saved == null) return;
+    if (fixing != null) {
+      await ref.read(recordServiceProvider).discard(fixing.id);
+    }
+    if (!mounted) return;
+    // Mengubah harga memerlukan sinyal dan hanya untuk pemilik.
+    final shouldReprice =
+        costlier.isNotEmpty &&
+        saved.serverId != null &&
+        ref.read(isOwnerProvider) &&
+        await askChoice(
+          context,
+          title: S.costRose,
+          message: S.costRoseMessage(costlier.length),
+          primary: S.updatePrices,
+          secondary: S.later,
+        );
+    if (!mounted) return;
+    if (shouldReprice) {
+      context.pushReplacement(Routes.prices, extra: costlier);
+    } else {
+      context.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final total = _lines.fold(0, (sum, line) => sum + (line.total ?? 0));
     return AppPage(
-      isSample: true,
       title: S.recordPurchase,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -52,38 +117,76 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
           const SizedBox(height: AppSpace.sm),
           PrimaryButton(
             label: S.save,
-            onPressed: _lines.isEmpty
-                ? null
-                : () => showSaved(context, S.savedAmount(formatRupiah(total))),
+            isBusy: _isBusy,
+            onPressed: _lines.isEmpty ? null : _save,
           ),
         ],
       ),
       children: [
-        for (final line in _lines) ...[
-          _PurchaseCard(
+        if (_lines.isEmpty) const Muted(S.purchaseHint),
+        for (final line in _lines)
+          Padding(
             key: ObjectKey(line),
-            line: line,
-            onChanged: () => setState(() {}),
-            onRemove: () => setState(() => _lines.remove(line)),
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: _PurchaseCard(
+              line: line,
+              showErrors: _showErrors,
+              onChanged: () => setState(() {}),
+              onRemove: () => setState(() => _lines.remove(line)),
+            ),
           ),
-          const SizedBox(height: AppSpace.md),
-        ],
+        const SizedBox(height: AppSpace.sm),
         OutlinedButton.icon(
-          onPressed: () async {
-            final product = await pickProduct(
-              context,
-              ref.read(sampleProductsProvider),
-            );
-            if (product != null) {
-              setState(() => _lines.add(_PurchaseLine(product, '', null)));
-            }
-          },
+          onPressed: _lines.length >= 100 ? null : _add,
           icon: const Icon(Icons.add),
           label: const Text(S.addItem),
         ),
         const SizedBox(height: AppSpace.xl),
-        const LabeledField(label: S.supplierOptional, hint: S.supplierHint),
-        const LabeledField(label: S.noteOptional),
+        _SupplierChips(
+          selected: _supplierId,
+          onSelected: (id) => setState(() => _supplierId = id),
+        ),
+        LabeledField(
+          label: S.noteOptional,
+          maxLength: 255,
+          initialValue: _note,
+          onChanged: (value) => _note = value,
+        ),
+      ],
+    );
+  }
+}
+
+class _SupplierChips extends ConsumerWidget {
+  const _SupplierChips({required this.selected, required this.onSelected});
+
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final suppliers = [
+      for (final s
+          in ref.watch(suppliersProvider).value?.data ?? const <Supplier>[])
+        if (!s.isArchived) s,
+    ];
+    if (suppliers.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(S.supplierOptional, style: context.text.bodySmall),
+        Wrap(
+          spacing: AppSpace.sm,
+          children: [
+            for (final supplier in suppliers)
+              ChoiceChip(
+                label: Text(supplier.name),
+                selected: supplier.id == selected,
+                onSelected: (on) => onSelected(on ? supplier.id : null),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.lg),
       ],
     );
   }
@@ -92,22 +195,36 @@ class _PurchaseScreenState extends ConsumerState<PurchaseScreen> {
 class _PurchaseCard extends StatelessWidget {
   const _PurchaseCard({
     required this.line,
+    required this.showErrors,
     required this.onChanged,
     required this.onRemove,
-    super.key,
   });
 
-  final _PurchaseLine line;
+  final PurchaseLine line;
+  final bool showErrors;
   final VoidCallback onChanged;
   final VoidCallback onRemove;
+
+  Future<void> _pickDate(BuildContext context) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final date = await showDatePicker(
+      context: context,
+      initialDate: line.sellBefore ?? today.add(const Duration(days: 180)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 3650)),
+    );
+    if (date == null) return;
+    line.expiresOn = date;
+    onChanged();
+  }
 
   @override
   Widget build(BuildContext context) {
     final product = line.product;
-    final unit = product.base.name;
+    final units = product.activeUnits;
     final cost = line.costPerUnit;
-    final previous = product.costRupiah;
-    final until = DateTime.now().add(Duration(days: product.freshDays ?? 180));
+    final previous = product.unitCost(line.unit);
+    final until = line.sellBefore;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,6 +241,17 @@ class _PurchaseCard extends StatelessWidget {
               ),
             ],
           ),
+          if (units.length > 1) ...[
+            ChoiceChips(
+              options: [for (final unit in units) unit.name],
+              selected: line.unit.name,
+              onSelected: (name) {
+                line.unit = units.firstWhere((unit) => unit.name == name);
+                onChanged();
+              },
+            ),
+            const SizedBox(height: AppSpace.sm),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpace.md,
@@ -133,10 +261,11 @@ class _PurchaseCard extends StatelessWidget {
                 child: LabeledField(
                   label: S.quantity,
                   isQty: true,
-                  suffix: unit,
-                  initialValue: line.qty,
+                  suffix: line.unit.name,
+                  initialValue: line.qtyText,
+                  errorText: showErrors && line.qty == null ? S.errQty : null,
                   onChanged: (value) {
-                    line.qty = value;
+                    line.qtyText = value;
                     onChanged();
                   },
                 ),
@@ -149,6 +278,9 @@ class _PurchaseCard extends StatelessWidget {
                   initialValue: line.total == null
                       ? null
                       : formatNumber(line.total!),
+                  errorText: showErrors && line.total == null
+                      ? S.errBuyPrice
+                      : null,
                   onChanged: (value) {
                     line.total = parseRupiah(value);
                     onChanged();
@@ -159,11 +291,11 @@ class _PurchaseCard extends StatelessWidget {
           ),
           if (cost != null)
             Muted(
-              previous == null
-                  ? S.costPer(formatRupiah(cost), unit)
+              previous == null || previous == 0
+                  ? S.costPer(formatRupiah(cost), line.unit.name)
                   : S.costPerWithPrevious(
                       formatRupiah(cost),
-                      unit,
+                      line.unit.name,
                       formatRupiah(previous),
                     ),
             ),
@@ -171,16 +303,9 @@ class _PurchaseCard extends StatelessWidget {
           ActionChip(
             avatar: const Icon(Icons.event_outlined),
             label: Text(
-              product.isFresh
-                  ? S.sellBefore(formatDay(until))
-                  : S.expiryOptional,
+              until == null ? S.expiryOptional : S.sellBefore(formatDay(until)),
             ),
-            onPressed: () => showDatePicker(
-              context: context,
-              initialDate: until,
-              firstDate: DateTime.now(),
-              lastDate: DateTime.now().add(const Duration(days: 3650)),
-            ),
+            onPressed: () => _pickDate(context),
           ),
         ],
       ),

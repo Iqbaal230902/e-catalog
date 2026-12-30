@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stokwarung/core/router/app_router.dart';
 import 'package:stokwarung/core/router/routes.dart';
-import 'package:stokwarung/core/strings.dart';
 
 import 'support/harness.dart';
 
@@ -26,13 +25,13 @@ final _routes = [
   Routes.sell,
   Routes.purchase,
   Routes.waste,
-  Routes.wasteFor('bayam'),
-  Routes.record('r2'),
-  Routes.record('r7'),
+  Routes.record('t1'),
+  Routes.record('hilang'),
   Routes.debts,
-  Routes.customer('joko'),
-  Routes.customer('budi'),
-  Routes.payDebt('ani'),
+  Routes.importDebts,
+  Routes.customer('c1'),
+  Routes.customer('c2'),
+  Routes.payDebt('c1'),
   Routes.restock,
   Routes.expiring,
   Routes.opname,
@@ -92,29 +91,5 @@ void main() {
         reason: route,
       );
     }
-  });
-
-  testWidgets('jual cabai lima ribu lalu dikasbon ke Bu Ani', (tester) async {
-    await open(tester, Routes.sell);
-    await tester.tap(find.text('Cabai Rawit'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ActionChip, '5.000'));
-    await tester.pumpAndSettle();
-    expect(find.text('= 0,083 kg'), findsOneWidget);
-    await tester.ensureVisible(find.widgetWithText(FilledButton, S.add));
-    await tester.tap(find.widgetWithText(FilledButton, S.add));
-    await tester.pumpAndSettle();
-    expect(find.text('Rp5.000'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(OutlinedButton, S.debtsTitle));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Bu Ani'));
-    await tester.pumpAndSettle();
-    expect(find.text('Rp140.000'), findsOneWidget);
-    await tester.ensureVisible(find.text(S.saveDebt));
-    await tester.tap(find.text(S.saveDebt));
-    await tester.pumpAndSettle();
-    expect(find.text('Tersimpan. Kasbon Rp5.000 · Bu Ani'), findsOneWidget);
-    expect(find.text(S.cartEmpty), findsOneWidget);
   });
 }

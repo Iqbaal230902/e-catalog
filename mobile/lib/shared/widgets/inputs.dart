@@ -1,10 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format/format.dart';
 import '../../core/format/input_formatters.dart';
 import '../../core/strings.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/theme_context.dart';
+import 'basics.dart';
 
 /// Kolom isian dengan label tetap di atasnya.
 class LabeledField extends StatelessWidget {
@@ -94,12 +96,14 @@ class SearchField extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     this.onScan,
+    this.controller,
     super.key,
   });
 
   final String hint;
   final ValueChanged<String> onChanged;
   final VoidCallback? onScan;
+  final TextEditingController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +111,7 @@ class SearchField extends StatelessWidget {
       children: [
         Expanded(
           child: TextField(
+            controller: controller,
             onChanged: onChanged,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
@@ -178,12 +183,16 @@ class QtyStepper extends StatelessWidget {
     required this.value,
     required this.onMinus,
     required this.onPlus,
+    this.onTapValue,
     super.key,
   });
 
   final String value;
   final VoidCallback? onMinus;
   final VoidCallback? onPlus;
+
+  /// Mengetik nilainya langsung.
+  final VoidCallback? onTapValue;
 
   @override
   Widget build(BuildContext context) {
@@ -197,11 +206,13 @@ class QtyStepper extends StatelessWidget {
         ),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 64),
-          child: Text(
-            value,
-            textAlign: TextAlign.center,
-            style: context.text.titleMedium,
-          ),
+          child: onTapValue == null
+              ? Text(
+                  value,
+                  textAlign: TextAlign.center,
+                  style: context.text.titleMedium,
+                )
+              : TextButton(onPressed: onTapValue, child: Text(value)),
         ),
         IconButton.outlined(
           tooltip: S.increase,
@@ -211,4 +222,35 @@ class QtyStepper extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Mengetik harga langsung, tanpa menekan − atau + berkali-kali.
+class PriceForm extends StatefulWidget {
+  const PriceForm({required this.initial, super.key});
+
+  final int initial;
+
+  @override
+  State<PriceForm> createState() => _PriceFormState();
+}
+
+class _PriceFormState extends State<PriceForm> {
+  late int? _price = widget.initial;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      LabeledField(
+        label: S.sellPrice,
+        isMoney: true,
+        initialValue: formatNumber(widget.initial),
+        onChanged: (value) => setState(() => _price = parseRupiah(value)),
+      ),
+      PrimaryButton(
+        label: S.use,
+        onPressed: _price == null ? null : () => Navigator.pop(context, _price),
+      ),
+    ],
+  );
 }

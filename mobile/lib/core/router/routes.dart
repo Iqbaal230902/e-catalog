@@ -21,9 +21,9 @@ abstract final class Routes {
   static const sell = '/sell';
   static const purchase = '/purchase';
   static const waste = '/waste';
-  static String wasteFor(String productId) => '/waste?product=$productId';
   static String record(String id) => '/history/$id';
   static const debts = '/debts';
+  static const importDebts = '/debts/import';
   static String customer(String id) => '/debts/$id';
   static String payDebt(String id) => '/debts/$id/pay';
   static const restock = '/restock';
@@ -40,6 +40,7 @@ abstract final class Routes {
   static bool isOwnerOnly(String path) =>
       const {
         newProduct,
+        importDebts,
         prices,
         opname,
         reports,
