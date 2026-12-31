@@ -7,6 +7,7 @@ import 'package:stokwarung/core/db/app_database.dart';
 import 'package:stokwarung/core/router/app_router.dart';
 import 'package:stokwarung/core/router/routes.dart';
 import 'package:stokwarung/core/strings.dart';
+import 'package:stokwarung/core/sync/notice_log.dart';
 import 'package:stokwarung/core/sync/notices.dart';
 import 'package:stokwarung/core/sync/opening_hours.dart';
 import 'package:stokwarung/core/sync/reminders.dart';
@@ -177,6 +178,53 @@ void main() {
         );
     await tester.pumpAndSettle();
     expect(cabai().status, StockStatus.out);
+  });
+
+  group('daftar notifikasi', () {
+    const notice = (title: 'Cabai habis', body: '', route: Routes.restock);
+    final now = DateTime.now();
+    final past = now.subtract(const Duration(minutes: 5));
+    final future = now.add(const Duration(hours: 1));
+
+    test('jadwal diganti, yang sudah masuk tetap ada', () async {
+      final app = Harness(warungServer());
+      addTearDown(app.dispose);
+      final log = NoticeLog(app.database);
+      Future<List<Object?>> saved() async =>
+          jsonDecode((await app.database.readValue('notices'))!) as List;
+      await log.add(NoticeKind.tutup, past, notice);
+      await log.plan(NoticeKind.tutup, future, notice);
+      await log.plan(NoticeKind.tutup, future, notice);
+      expect(await log.watch().first, hasLength(1));
+      expect(await saved(), hasLength(2));
+      await log.dropPlanned();
+      expect(await saved(), hasLength(1));
+    });
+
+    testWidgets('lonceng menghitung yang baru, lalu kosong setelah dibuka', (
+      tester,
+    ) async {
+      final app = await openApp(tester, warungServer(), session: sessionJson());
+      final log = app.container.read(noticeLogProvider);
+      await log.add(NoticeKind.perhatian, past, notice);
+      await log.plan(NoticeKind.tutup, future, (
+        title: 'Belum waktunya',
+        body: '',
+        route: Routes.reports,
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('1 notifikasi baru'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cabai habis'), findsOneWidget);
+      expect(find.textContaining('Baru · '), findsOneWidget);
+      expect(find.text('Belum waktunya'), findsNothing);
+      await tester.tap(find.text('Cabai habis'));
+      await tester.pumpAndSettle();
+      expect(find.text(S.restockTitle), findsWidgets);
+      app.container.read(routerProvider).go(Routes.home);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(S.notifications), findsOneWidget);
+    });
   });
 
   test('keluar menghapus notifikasi, bukan jam buka', () async {

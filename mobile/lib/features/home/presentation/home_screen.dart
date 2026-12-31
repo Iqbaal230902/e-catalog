@@ -1,6 +1,7 @@
 import '../../../shared/ui.dart';
 import '../../auth/data/session.dart';
 import '../../products/data/products_provider.dart';
+import '../../notices/presentation/notices_screen.dart';
 import '../data/home_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -19,6 +20,7 @@ class HomeScreen extends ConsumerWidget {
       greeting: S.hello(ref.watch(accountProvider)?.name ?? ''),
       title: ref.watch(warungNameProvider),
       isRefreshing: home.value?.isRefreshing ?? false,
+      actions: const [NoticesButton()],
       onRefresh: () async {
         ref.invalidate(homeProvider);
         await ref.read(syncProvider.notifier).run();

@@ -498,6 +498,9 @@ abstract final class S {
   static const errHours = 'Jam tutup harus sesudah jam buka';
   static const errOpenDays = 'Pilih minimal satu hari buka';
   static const notifications = 'Notifikasi';
+  static String unreadNotices(int count) => '$count notifikasi baru';
+  static const noNotices = 'Belum ada notifikasi.';
+  static String newNotice(String time) => 'Baru · $time';
   static const onThisPhoneOnly =
       'Jam buka dan notifikasi langsung tersimpan, dan hanya berlaku di HP ini.';
   static const attentionAlert = 'Barang perlu perhatian';

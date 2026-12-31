@@ -37,6 +37,7 @@ final _routes = [
   Routes.opname,
   Routes.reports,
   Routes.outbox,
+  Routes.notices,
   Routes.settings,
   Routes.staff,
   Routes.categories,

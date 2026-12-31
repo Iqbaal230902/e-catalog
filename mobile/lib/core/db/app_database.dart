@@ -98,6 +98,12 @@ class AppDatabase extends _$AppDatabase {
     return row?.value;
   }
 
+  Stream<String?> watchValue(String key) =>
+      (select(syncValues)..where((t) => t.key.equals(key)))
+          .watchSingleOrNull()
+          .map((row) => row?.value)
+          .distinct();
+
   Future<void> writeValue(String key, String value) =>
       into(syncValues)
           .insertOnConflictUpdate(SyncValue(key: key, value: value));

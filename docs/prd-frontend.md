@@ -102,6 +102,7 @@ dengan tulisan "Catat" di bawahnya.
 | `/opname`, `/opname/:id` | Stok Opname | OWNER |
 | `/reports` | Laporan | OWNER |
 | `/outbox` | Belum Terkirim | Semua |
+| `/notifications` | Notifikasi | Semua |
 | `/more`, `/settings`, `/staff`, `/categories`, `/suppliers` | Lainnya | Menu mengikuti peran |
 
 Menu yang tidak boleh diakses tidak ditampilkan. Jika rutenya dibuka langsung, arahkan ke Beranda.
@@ -565,6 +566,7 @@ Semua notifikasi dibuat di HP, tanpa push dari server. Pengaturannya tersimpan d
 
 - Masing-masing bisa dimatikan. Izin notifikasi diminta sekali saat OWNER pertama kali sampai di Beranda, dan lagi saat menyalakan notifikasi di Pengaturan atau membuka Daftar Belanja.
 - Tepat waktu memerlukan izin alarm (`SCHEDULE_EXACT_ALARM`). Android 14 ke atas tidak memberikannya sejak awal; tanpa izin, Android bisa mundur sampai satu jam. Selama belum diizinkan, Pengaturan menampilkan "Izinkan tepat waktu".
+- **Daftar notifikasi:** lonceng di kanan atas Beranda, dengan jumlah yang belum dilihat (maksimal "9+"). Isinya 50 notifikasi terakhir di HP itu, dikelompokkan per hari, terbaru di atas; yang baru diberi tanda "Baru". Ketuk untuk membuka layar terkait: Daftar Belanja, Segera Jual, atau Laporan. Tetap tercatat walau izin notifikasi ditolak. Kosong: "Belum ada notifikasi."
 - Angka uang mengikuti setelan HP untuk layar terkunci.
 - Saat keluar atau sesi berakhir, semua notifikasi dan jadwalnya dihapus.
 

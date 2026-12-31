@@ -6,7 +6,9 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/products/domain/product.dart';
 import '../db/app_database.dart';
+import '../router/routes.dart';
 import '../strings.dart';
+import 'notice_log.dart';
 import 'notices.dart';
 import 'opening_hours.dart';
 
@@ -44,9 +46,10 @@ class ReminderSettings {
 /// disinkronkan, jadi isinya mengikuti data terakhir. Lihat prd-frontend.md
 /// bagian 6.14.
 class Reminders {
-  Reminders(this._db);
+  Reminders(this._db) : _log = NoticeLog(_db);
 
   final AppDatabase _db;
+  final NoticeLog _log;
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
   Future<void> _last = Future.value();
@@ -167,15 +170,22 @@ class Reminders {
     final low = levels.where((level) => level.stock > 0).length;
     final selling = levels.where((level) => level.expiry > 0).length;
     if (low + selling == 0) {
+      await _log.plan(NoticeKind.belanja, next, null);
       await _plugin.cancel(id: _dawnId + next.weekday);
       return;
     }
-    await _plugin.zonedSchedule(
-      id: _dawnId + next.weekday,
+    final Notice notice = (
       title: S.reminderTitle,
       body: S.reminderBody(low, selling),
+      route: low > 0 ? Routes.restock : Routes.expiring,
+    );
+    await _log.plan(NoticeKind.belanja, next, notice);
+    await _plugin.zonedSchedule(
+      id: _dawnId + next.weekday,
+      title: notice.title,
+      body: notice.body,
       scheduledDate: tz.TZDateTime.from(next, tz.UTC),
-      notificationDetails: _details('belanja', S.dawnReminder),
+      notificationDetails: _details(NoticeKind.belanja, S.dawnReminder),
       androidScheduleMode: await _mode(),
     );
   }
@@ -186,7 +196,7 @@ class Reminders {
     final cache = saved == null
         ? null
         : jsonDecode(saved) as Map<String, dynamic>;
-    final (:title, :body) = closingNotice(
+    final notice = closingNotice(
       (cache?['response'] as Map<String, dynamic>?)?['data']
           as Map<String, dynamic>?,
       day: next,
@@ -194,19 +204,22 @@ class Reminders {
           ? null
           : DateTime.parse(cache['at'] as String).toLocal(),
     );
+    await _log.plan(NoticeKind.tutup, next, notice);
     await _plugin.zonedSchedule(
       id: _closingId + next.weekday,
-      title: title,
-      body: body,
+      title: notice.title,
+      body: notice.body,
       scheduledDate: tz.TZDateTime.from(next, tz.UTC),
-      notificationDetails: _details('tutup', S.closingSummary, body: body),
+      notificationDetails: _details(
+        NoticeKind.tutup,
+        S.closingSummary,
+        body: notice.body,
+      ),
       androidScheduleMode: await _mode(),
     );
   }
 
   Future<void> _warnAttention(List<Product> products) async {
-    // Tanpa izin tidak ditandai sudah diberitahukan.
-    if (!(await _android?.areNotificationsEnabled() ?? false)) return;
     final saved = await _db.readValue(_seenKey);
     final Attention seen = {
       if (saved != null)
@@ -215,15 +228,17 @@ class Reminders {
           if (value case [final int stock, final int expiry])
             key: (stock: stock, expiry: expiry),
     };
-    if (attentionNotice(seen, products) case (:final title, :final body)) {
+    if (attentionNotice(seen, products) case final notice?) {
+      // Tanpa izin notifikasi pun tetap tercatat di daftar.
+      await _log.add(NoticeKind.perhatian, DateTime.now(), notice);
       await _plugin.show(
         id: _attentionId,
-        title: title,
-        body: body,
+        title: notice.title,
+        body: notice.body,
         notificationDetails: _details(
-          'perhatian',
+          NoticeKind.perhatian,
           S.attentionAlert,
-          body: body,
+          body: notice.body,
         ),
       );
     }
@@ -237,10 +252,10 @@ class Reminders {
   }
 
   /// `private`: angka uang disembunyikan di layar terkunci sesuai setelan HP.
-  NotificationDetails _details(String channel, String name, {String? body}) =>
+  NotificationDetails _details(NoticeKind kind, String name, {String? body}) =>
       NotificationDetails(
         android: AndroidNotificationDetails(
-          channel,
+          kind.name,
           name,
           visibility: NotificationVisibility.private,
           styleInformation: body == null ? null : BigTextStyleInformation(body),
@@ -248,6 +263,7 @@ class Reminders {
       );
 
   Future<void> _cancelScheduled() async {
+    await _log.dropPlanned();
     await _init();
     for (var day = DateTime.monday; day <= DateTime.sunday; day++) {
       await _plugin.cancel(id: _closingId + day);

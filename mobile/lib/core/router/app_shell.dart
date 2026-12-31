@@ -11,6 +11,7 @@ import '../../features/products/domain/product.dart';
 import '../network/session_vault.dart';
 import '../sync/background.dart';
 import '../sync/cached_api.dart';
+import '../sync/notice_log.dart';
 import '../sync/reminders.dart';
 import 'app_nav_bar.dart';
 import 'record_sheet.dart';
@@ -77,6 +78,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _refresh() {
     if (!mounted) return;
+    // Yang dijadwalkan bisa sudah tampil selama aplikasi tertutup.
+    ref.invalidate(noticesProvider);
     ref.read(sessionProvider.notifier).reload();
     ref.read(syncProvider.notifier).run();
   }

@@ -17,6 +17,7 @@ import '../../features/history/domain/record.dart';
 import '../../features/history/presentation/history_screen.dart';
 import '../../features/history/presentation/record_detail_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/notices/presentation/notices_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 import '../../features/opname/presentation/opname_screen.dart';
 import '../../features/outbox/presentation/outbox_screen.dart';
@@ -151,6 +152,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.reports,
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: Routes.notices,
+        builder: (context, state) => const NoticesScreen(),
       ),
       GoRoute(
         path: Routes.outbox,

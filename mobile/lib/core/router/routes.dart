@@ -32,6 +32,7 @@ abstract final class Routes {
   static const opname = '/opname';
   static const reports = '/reports';
   static const outbox = '/outbox';
+  static const notices = '/notifications';
   static const settings = '/settings';
   static const staff = '/staff';
   static const categories = '/categories';

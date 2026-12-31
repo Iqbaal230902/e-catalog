@@ -1,9 +1,10 @@
 import '../../features/products/domain/product.dart';
 import '../format/format.dart';
+import '../router/routes.dart';
 import '../strings.dart';
 
-/// Isi satu notifikasi.
-typedef Notice = ({String title, String body});
+/// Isi satu notifikasi, dan layar yang menjelaskannya.
+typedef Notice = ({String title, String body, String route});
 
 /// Tingkat perhatian tiap barang: stok (1 menipis, 2 habis) dan tanggal
 /// (1 segera, 2 lewat). Barang yang aman tidak ada di peta.
@@ -32,18 +33,26 @@ Attention attentionOf(Iterable<Product> products) => {
 Notice? attentionNotice(Attention seen, Iterable<Product> products) {
   const most = 4;
   final now = attentionOf(products);
-  final lines = [
+  final news = [
     for (final product in products)
       if (now[product.id] case final level?)
         if (_reason(seen[product.id], level) case final reason?)
-          '${product.name} $reason',
+          (name: product.name, reason: reason),
   ];
-  if (lines.isEmpty) return null;
-  if (lines.length == 1) return (title: lines.single, body: S.openToCheck);
+  if (news.isEmpty) return null;
+  final lines = [for (final item in news) '${item.name} ${item.reason}'];
+  final route =
+      news.any((item) => item.reason == S.isOut || item.reason == S.isLow)
+      ? Routes.restock
+      : Routes.expiring;
+  if (lines.length == 1) {
+    return (title: lines.single, body: S.openToCheck, route: route);
+  }
   final rest = lines.length - most;
   return (
     title: S.attentionTitle(lines.length),
     body: [...lines.take(most), if (rest > 0) S.andMore(rest)].join(', '),
+    route: route,
   );
 }
 
@@ -70,13 +79,21 @@ Notice closingNotice(
   if (dashboard == null ||
       loadedAt == null ||
       dashboard['date'] != isoDate(day)) {
-    return (title: S.closingTitle, body: S.closingUnknown);
+    return (
+      title: S.closingTitle,
+      body: S.closingUnknown,
+      route: Routes.reports,
+    );
   }
   final sales = dashboard['sales'] as Map<String, dynamic>;
   final count = sales['count'] as int;
   final asOf = S.asOf(formatClock(loadedAt));
   if (count == 0) {
-    return (title: S.closingTitle, body: '${S.closingEmpty} $asOf');
+    return (
+      title: S.closingTitle,
+      body: '${S.closingEmpty} $asOf',
+      route: Routes.reports,
+    );
   }
   final credit = sales['creditAmount'] as int;
   return (
@@ -88,5 +105,6 @@ Notice closingNotice(
       if (credit > 0) '${S.newDebt} ${formatRupiah(credit)}',
       asOf,
     ].join(' · '),
+    route: Routes.reports,
   );
 }
