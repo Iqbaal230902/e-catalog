@@ -465,17 +465,27 @@ Json opnameItemJson(String id, String name, String system, String counted) => {
 class SilentReminders extends Reminders {
   SilentReminders(super.db);
 
-  final List<int> scheduled = [];
+  List<Product> latest = const [];
+  ReminderSettings? written;
+  int cancelled = 0;
 
   @override
   Future<void> askPermission() async {}
 
   @override
-  Future<void> schedule(Iterable<Product> products) async =>
-      scheduled.add(products.length);
+  Future<bool> isOnTime() async => false;
 
   @override
-  Future<void> cancel() async {}
+  Future<void> write(ReminderSettings settings) async => written = settings;
+
+  @override
+  Future<void> schedule(
+    Iterable<Product> products, {
+    required bool isOwner,
+  }) async => latest = products.toList();
+
+  @override
+  Future<void> cancel() async => cancelled++;
 }
 
 class Harness {

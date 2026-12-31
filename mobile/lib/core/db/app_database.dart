@@ -88,6 +88,9 @@ class AppDatabase extends _$AppDatabase {
 
   static const _ownerKey = 'userId';
 
+  /// Pengaturan HP, misalnya jam buka. Tidak ikut terhapus saat keluar.
+  static const phonePrefix = 'phone.';
+
   Future<String?> readValue(String key) async {
     final row = await (select(
       syncValues,
@@ -121,8 +124,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _clearCopies() async {
     for (final table in allTables) {
-      if (table != outboxRows) await delete(table).go();
+      if (table != outboxRows && table != syncValues) await delete(table).go();
     }
+    await (delete(
+      syncValues,
+    )..where((t) => t.key.like('$phonePrefix%').not())).go();
   }
 }
 

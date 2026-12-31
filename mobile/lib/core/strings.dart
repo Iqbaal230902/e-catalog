@@ -485,12 +485,42 @@ abstract final class S {
   static const dawnReminderHint =
       'Hanya muncul kalau ada yang habis atau harus segera dijual';
   static const reminderClock = 'Jam pengingat';
-  static const onThisPhone = 'Di HP ini';
   static const reminderTitle = 'Cek belanja hari ini';
   static String reminderBody(int low, int selling) => [
     if (low > 0) '$low barang habis atau menipis',
     if (selling > 0) '$selling harus segera dijual',
   ].join(', ');
+  static const openingHours = 'Jam buka warung';
+  static const opensAt = 'Buka';
+  static const closesAt = 'Tutup';
+  static const openDays = 'Hari buka';
+  static const shortDays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  static const errHours = 'Jam tutup harus sesudah jam buka';
+  static const errOpenDays = 'Pilih minimal satu hari buka';
+  static const notifications = 'Notifikasi';
+  static const onThisPhoneOnly =
+      'Jam buka dan notifikasi langsung tersimpan, dan hanya berlaku di HP ini.';
+  static const attentionAlert = 'Barang perlu perhatian';
+  static const attentionHint =
+      'Saat barang menipis, habis, atau hampir lewat tanggal, selama jam buka';
+  static const closingSummary = 'Rekap penjualan saat tutup';
+  static String closingHint(String time) => 'Sekitar pukul $time di hari buka';
+  static const allowOnTime = 'Izinkan tepat waktu';
+  static const allowOnTimeHint =
+      'Tanpa izin alarm, rekap bisa terlambat sampai satu jam';
+  static String attentionTitle(int count) => '$count barang perlu perhatian';
+  static const openToCheck = 'Buka aplikasi untuk memeriksanya.';
+  static String andMore(int count) => '+$count lainnya';
+  static const isOut = 'habis';
+  static const isLow = 'menipis';
+  static const isExpired = 'lewat tanggal';
+  static const isExpiring = 'harus segera dijual';
+  static const closingTitle = 'Warung sudah tutup';
+  static String closingSales(String amount) => 'Penjualan hari ini $amount';
+  static const closingEmpty = 'Belum ada penjualan tercatat hari ini.';
+  static const closingUnknown =
+      'Buka aplikasi untuk melihat penjualan hari ini.';
+  static String asOf(String time) => 'Data pukul $time';
   static const categoriesTitle = 'Kategori';
   static String productCount(int count) => '$count barang';
   static const suppliersTitle = 'Supplier';

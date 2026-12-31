@@ -6,6 +6,7 @@ import '../../../core/db/app_database.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/session_vault.dart';
+import '../../../core/sync/reminders.dart';
 import '../domain/account.dart';
 
 export '../domain/account.dart';
@@ -30,7 +31,10 @@ class SessionNotifier extends Notifier<SessionState> {
   SessionState build() {
     _vault = ref.watch(sessionVaultProvider);
     // Data lokal tidak dihapus: pengguna yang sama bisa masuk lagi dan melanjutkan.
-    _vault.onEnded = (reason) => state = SessionState(endedBy: reason);
+    _vault.onEnded = (reason) {
+      ref.read(remindersProvider).cancel().ignore();
+      state = SessionState(endedBy: reason);
+    };
     ref.onDispose(() => _vault.onEnded = null);
     final stored = _vault.current;
     return SessionState(
@@ -119,6 +123,7 @@ class SessionNotifier extends Notifier<SessionState> {
     }
     await _vault.clear();
     await _database.clear();
+    ref.read(remindersProvider).cancel().ignore();
     state = const SessionState();
   }
 }

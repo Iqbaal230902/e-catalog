@@ -458,7 +458,7 @@ Dari layar Segera Jual, tombol "Buang" membuka form ini dengan barang, sisa juml
 - "Kirim ke WhatsApp" memakai menu bagikan Android dengan teks biasa.
 - "Belanja selesai" membuka Barang Masuk dengan barang tercentang terisi, tinggal mengisi harga. Hanya untuk yang boleh mencatat barang masuk.
 
-**Pengingat lokal:** setiap hari pukul 04.30 (bisa diubah atau dimatikan), hanya jika ada yang habis atau segera kedaluwarsa menurut data terakhir di HP. Izin notifikasi diminta saat pengguna pertama kali membuka Daftar Belanja, bukan saat aplikasi pertama dibuka.
+**Pengingat lokal:** setiap hari pukul 04.30 (bisa diubah atau dimatikan), hanya jika ada yang habis atau segera kedaluwarsa menurut data terakhir di HP. Notifikasi lain dan izinnya ada di bagian 6.14.
 
 ### 6.10 Stok Opname (F09)
 
@@ -485,7 +485,7 @@ Setiap angka langsung disimpan ke server, jadi bisa dilanjutkan nanti. Jika siny
 
 - **Lainnya:** kartu nama dan peran, lalu menu berkelompok: Kasbon, Laporan, Stok Opname, Kategori, Supplier, Karyawan, Pengaturan, Ganti PIN, Belum Terkirim, Bantuan, Lisensi dan sumber foto, Keluar.
 - **Karyawan:** tambah (nama, nomor HP, PIN sementara), nonaktifkan, reset PIN. Karyawan wajib mengganti PIN saat pertama masuk.
-- **Pengaturan:** nama dan alamat warung, "Penjaga boleh mencatat barang masuk", "Penjaga boleh mengubah harga saat menjual", "Penjaga boleh memberi kasbon", peringatan kedaluwarsa kemasan (hari), pengingat subuh.
+- **Pengaturan:** nama dan alamat warung, "Penjaga boleh mencatat barang masuk", "Penjaga boleh mengubah harga saat menjual", "Penjaga boleh memberi kasbon", peringatan kedaluwarsa kemasan (hari), jam buka, dan notifikasi (bagian 6.14).
 
 ### 6.13 Kasbon (F13)
 
@@ -550,6 +550,23 @@ Setiap angka langsung disimpan ke server, jadi bisa dilanjutkan nanti. Jika siny
 | Jumlah bayar | > 0 | "Isi jumlah bayar" |
 | Bayar melebihi kasbon | Pilihan, bukan larangan | "Lebih Rp15.000 dari sisa kasbon." → **Lunasi pas** / Simpan sebagai titipan |
 | Batas kasbon | ≥ 0 atau kosong | "Kosongkan jika tanpa batas" |
+
+### 6.14 Jam buka dan notifikasi
+
+Semua notifikasi dibuat di HP, tanpa push dari server. Pengaturannya tersimpan di HP itu saja, langsung berlaku tanpa tombol Simpan, dan tidak terhapus saat keluar.
+
+**Jam buka:** jam buka, jam tutup, dan hari buka. Awalnya 06.00–21.00 setiap hari. Jam tutup harus di hari yang sama dan sesudah jam buka.
+
+| Notifikasi | Kapan | Isi |
+|---|---|---|
+| Barang perlu perhatian (OWNER) | Selama jam buka, setelah data disinkronkan (di latar belakang kira-kira tiap 15 menit) | Barang yang **baru** menipis, habis, harus segera dijual, atau lewat tanggal. Barang yang sama tidak diulang kecuali keadaannya memburuk. Di luar jam buka ditahan sampai buka lagi. |
+| Rekap penjualan saat tutup (OWNER) | Jam tutup di hari buka | "Penjualan hari ini Rp412.000" · jumlah transaksi · laba kotor · kasbon baru · "Data pukul 20.45". Tanpa data hari itu: "Buka aplikasi untuk melihat penjualan hari ini." |
+| Pengingat belanja subuh | Pukul 04.30, bisa diubah | Jumlah barang yang habis atau harus segera dijual |
+
+- Masing-masing bisa dimatikan. Izin notifikasi diminta sekali saat OWNER pertama kali sampai di Beranda, dan lagi saat menyalakan notifikasi di Pengaturan atau membuka Daftar Belanja.
+- Tepat waktu memerlukan izin alarm (`SCHEDULE_EXACT_ALARM`). Android 14 ke atas tidak memberikannya sejak awal; tanpa izin, Android bisa mundur sampai satu jam. Selama belum diizinkan, Pengaturan menampilkan "Izinkan tepat waktu".
+- Angka uang mengikuti setelan HP untuk layar terkunci.
+- Saat keluar atau sesi berakhir, semua notifikasi dan jadwalnya dihapus.
 
 ## 7. Kebutuhan non-fungsional
 

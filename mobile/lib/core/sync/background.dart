@@ -1,13 +1,16 @@
 import 'dart:isolate';
 import 'dart:ui';
 
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../features/auth/domain/account.dart';
 import '../../features/products/data/products_repository.dart';
 import '../db/app_database.dart';
 import '../network/api_exception.dart';
 import '../network/session_vault.dart';
+import 'cached_api.dart';
 import 'outbox_repository.dart';
 import 'reminders.dart';
 
@@ -63,13 +66,28 @@ void backgroundMain() => Workmanager().executeTask((_, _) async {
     if (result.stoppedBy == null) {
       final products = container.read(productsRepositoryProvider);
       await products.sync();
+      // Untuk rekap jam tutup. Gagal berarti memakai salinan terakhir.
       await container
-          .read(remindersProvider)
-          .schedule(await products.watchProducts().first);
+          .read(cachedApiProvider)
+          .watch('/dashboard')
+          .drain<void>()
+          .onError<ApiException>((_, _) {});
+      final session = vault.current;
+      if (session != null) {
+        final account = Account.fromJson(session.account);
+        await container.read(remindersProvider).schedule([
+          for (final product in await products.watchProducts().first)
+            product.shown(
+              change: Decimal.zero,
+              expiryAlertDays: account.expiryAlertDays,
+            ),
+        ], isOwner: account.role == Role.owner);
+      }
     }
   } on ApiException {
     // Dicoba lagi pada jadwal berikutnya.
   } finally {
+    if (vault.current == null) await container.read(remindersProvider).cancel();
     await container.read(databaseProvider).close();
     container.dispose();
   }

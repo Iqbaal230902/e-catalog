@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/data/session.dart';
+import '../../features/home/data/home_provider.dart';
 import '../../features/products/data/products_provider.dart';
+import '../../features/products/domain/product.dart';
 import '../network/session_vault.dart';
 import '../sync/background.dart';
+import '../sync/cached_api.dart';
 import '../sync/reminders.dart';
 import 'app_nav_bar.dart';
 import 'record_sheet.dart';
@@ -29,6 +32,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   final _open = OpenMarker();
   late final Timer _ticker;
+  final _watches = <ProviderSubscription<Object?>>[];
 
   /// Data disegarkan saat aplikasi dibuka dan setiap kembali dari latar belakang.
   @override
@@ -41,10 +45,27 @@ class _AppShellState extends ConsumerState<AppShell> {
       const Duration(seconds: 5),
       (_) => ref.read(syncProvider.notifier).tick(),
     );
-    ref.listenManual(syncProvider, (before, now) {
-      if ((before?.isRunning ?? false) && !now.isRunning) _remind();
+    // Lewat container: `ref` berhenti mendengar saat layar lain menutupi tab,
+    // padahal barang justru habis saat layar Jual terbuka.
+    final container = ProviderScope.containerOf(context, listen: false);
+    _watches.addAll([
+      container.listen<SyncState>(syncProvider, (before, now) {
+        if ((before?.isRunning ?? false) && !now.isRunning) _remind();
+      }),
+      // Data barang tiba sedikit setelah sinkronisasi selesai.
+      container.listen<List<Product>>(productsProvider, (_, _) => _remind()),
+      // Ringkasan dimuat ulang setiap ada catatan yang terkirim.
+      container.listen<AsyncValue<Loaded<HomeSummary>>>(homeProvider, (_, now) {
+        if (now.value?.isRefreshing == false) _remind();
+      }),
+    ]);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(isOwnerProvider)) {
+        ref.read(remindersProvider).askOnce().ignore();
+      }
+      _refresh();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
 
   Future<void> _resume() async {
@@ -60,12 +81,24 @@ class _AppShellState extends ConsumerState<AppShell> {
     ref.read(syncProvider.notifier).run();
   }
 
-  void _remind() =>
-      ref.read(remindersProvider).schedule(ref.read(productsProvider)).ignore();
+  void _remind() {
+    // Sebelum data pertama datang, semua barang terlihat seolah tidak ada.
+    if (!mounted || !ref.read(syncProvider).hasData) return;
+    ref
+        .read(remindersProvider)
+        .schedule(
+          ref.read(productsProvider),
+          isOwner: ref.read(isOwnerProvider),
+        )
+        .ignore();
+  }
 
   @override
   void dispose() {
     _ticker.cancel();
+    for (final watch in _watches) {
+      watch.close();
+    }
     _open.hide();
     _lifecycle.dispose();
     super.dispose();
